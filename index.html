@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MTG Collection Tracker & Scanner</title>
+    <!-- Tailwind CSS for clean, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tesseract.js for on-device browser OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Subtle card hover animation */
+        .mtg-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .mtg-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.45);
+        }
+        /* Custom scrollbar for dark mode aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900/80 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-900/30">
+                    <!-- Inline SVG Card Icon -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="4" y="3" width="16" height="18" rx="2" ry="2"></rect>
+                        <line x1="8" y1="8" x2="16" y2="8"></line>
+                        <rect x="7" y="11" width="10" height="6" rx="1"></rect>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">MTG Vault Prototype</h1>
+                    <p class="text-xs text-slate-400">Scryfall Lookup • Local Storage • CSV Export</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="exportCsvBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path>
+                    </svg>
+                    Export CSV
+                </button>
+                <button id="clearAllBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 hover:text-rose-200 border border-slate-700 text-slate-300 text-sm font-medium transition">
+                    Clear All
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner (No alert() used) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div id="toastInner" class="px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-2"></div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+        <!-- Stats Summary Row -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Cards</p>
+                <p id="statTotalCards" class="text-2xl sm:text-3xl font-bold text-white mt-1">0</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Unique Printings</p>
+                <p id="statUniqueCards" class="text-2xl sm:text-3xl font-bold text-amber-400 mt-1">0</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Est. Total Value (USD)</p>
+                <p id="statTotalValue" class="text-2xl sm:text-3xl font-bold text-emerald-400 mt-1">$0.00</p>
+            </div>
+        </section>
+
+        <!-- Mobile-Friendly Mode Switcher (Search vs. Camera Scanner) -->
+        <div class="flex bg-slate-900 border border-slate-800 rounded-2xl p-1.5 gap-1.5">
+            <button id="tabSearchBtn" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition bg-amber-500 text-slate-950 shadow">
+                🔍 Search Scryfall
+            </button>
+            <button id="tabScannerBtn" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800">
+                📷 Camera Scan
+            </button>
+        </div>
+
+        <!-- Scryfall Search Panel -->
+        <section id="searchPanel" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base sm:text-lg font-semibold text-white">Add Card via Scryfall</h2>
+                    <p class="text-xs sm:text-sm text-slate-400">Search by card name, or use set &amp; collector number (e.g., <code class="text-amber-300 bg-slate-800 px-1.5 py-0.5 rounded">set:sld</code> or <code class="text-amber-300 bg-slate-800 px-1.5 py-0.5 rounded">Sol Ring</code>).</p>
+                </div>
+            </div>
+
+            <form id="searchForm" class="flex flex-col sm:flex-row gap-3">
+                <input
+                    id="searchInput"
+                    type="text"
+                    placeholder="Search card name (e.g., Lightning Bolt, Black Lotus, set:sld)..."
+                    class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm sm:text-base"
+                    required
+                />
+                <button
+                    type="submit"
+                    id="searchBtn"
+                    class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2 shrink-0"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    Search Scryfall
+                </button>
+            </form>
+
+            <!-- Search Results Container -->
+            <div id="searchStatus" class="hidden text-sm text-slate-400"></div>
+            <div id="searchResults" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2"></div>
+        </section>
+
+        <!-- Camera Scanner Panel -->
+        <section id="scannerPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+            <div>
+                <h2 class="text-base sm:text-lg font-semibold text-white">Camera Card Scanner (Beta)</h2>
+                <p class="text-xs sm:text-sm text-slate-400">Point your phone camera at the <strong>card title</strong> at the top of the card, inside the amber frame, then tap <strong>Snap &amp; Read Card</strong>.</p>
+            </div>
+
+            <!-- Live Camera Viewfinder -->
+            <div class="relative w-full max-w-md mx-auto aspect-[4/3] bg-slate-950 border border-slate-700 rounded-2xl overflow-hidden flex items-center justify-center">
+                <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                <div id="cameraPlaceholder" class="text-center p-6 text-slate-400 text-sm">
+                    Tap <strong class="text-white">Start Camera</strong> below to open your rear camera.
+                </div>
+                <!-- Guide box for the card title region -->
+                <div id="cameraGuide" class="hidden pointer-events-none absolute inset-x-6 top-6 h-16 border-2 border-amber-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-end justify-center pb-1">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-300 bg-slate-950/80 px-2 py-0.5 rounded">Align Card Name Here</span>
+                </div>
+            </div>
+
+            <!-- Live preview of the exact cropped & processed image sent to OCR -->
+            <div class="max-w-md mx-auto flex flex-col items-center gap-1.5">
+                <span id="capturePreviewLabel" class="hidden text-[11px] uppercase tracking-wider text-slate-400">OCR Read Preview (what the scanner sees)</span>
+                <canvas id="captureCanvas" class="hidden w-full rounded-xl border border-slate-700 bg-white"></canvas>
+            </div>
+
+            <!-- Camera Controls -->
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="startCameraBtn" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition">
+                    Start Camera
+                </button>
+                <button id="scanCardBtn" disabled class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-sm font-semibold transition">
+                    Snap &amp; Read Card
+                </button>
+                <button id="stopCameraBtn" class="hidden px-5 py-3 rounded-xl bg-rose-900/60 hover:bg-rose-800/80 text-rose-100 text-sm font-semibold transition">
+                    Stop Camera
+                </button>
+            </div>
+
+            <div id="ocrStatus" class="hidden text-center text-sm text-amber-300 font-medium"></div>
+        </section>
+
+        <!-- Saved Collection Section -->
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 class="text-lg font-semibold text-white">Your Saved Collection</h2>
+                <input
+                    id="filterInput"
+                    type="text"
+                    placeholder="Filter collection by name or set..."
+                    class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl p-10 text-center">
+                <p class="text-slate-300 font-medium">Your collection is empty right now.</p>
+                <p class="text-sm text-slate-500 mt-1">Use the Scryfall search bar above to look up a card and add it to your local collection.</p>
+            </div>
+
+            <!-- Collection Card Grid -->
+            <div id="collectionGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
+        Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>. Data is currently stored in your browser's <code class="text-slate-400">localStorage</code>.
+    </footer>
+
+    <script>
+        // Storage key for browser localStorage
+        const STORAGE_KEY = 'mtg_vault_collection_v1';
+
+        // Placeholder image fallback if Scryfall image fails to load
+        const PLACEHOLDER_IMG = 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
+
+        // In-memory collection array loaded from localStorage
+        let collection = loadCollection();
+
+        // DOM references
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchStatus = document.getElementById('searchStatus');
+        const searchResults = document.getElementById('searchResults');
+        const collectionGrid = document.getElementById('collectionGrid');
+        const emptyState = document.getElementById('emptyState');
+        const filterInput = document.getElementById('filterInput');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+
+        // Tab & Camera Scanner DOM references
+        const tabSearchBtn = document.getElementById('tabSearchBtn');
+        const tabScannerBtn = document.getElementById('tabScannerBtn');
+        const searchPanel = document.getElementById('searchPanel');
+        const scannerPanel = document.getElementById('scannerPanel');
+        const cameraVideo = document.getElementById('cameraVideo');
+        const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+        const cameraGuide = document.getElementById('cameraGuide');
+        const captureCanvas = document.getElementById('captureCanvas');
+        const startCameraBtn = document.getElementById('startCameraBtn');
+        const scanCardBtn = document.getElementById('scanCardBtn');
+        const stopCameraBtn = document.getElementById('stopCameraBtn');
+        const ocrStatus = document.getElementById('ocrStatus');
+
+        let mediaStream = null;
+
+        // Switch between Search and Camera Scanner tabs
+        function switchTab(mode) {
+            const isSearch = mode === 'search';
+            searchPanel.classList.toggle('hidden', !isSearch);
+            scannerPanel.classList.toggle('hidden', isSearch);
+
+            tabSearchBtn.className = isSearch
+                ? 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition bg-amber-500 text-slate-950 shadow'
+                : 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800';
+
+            tabScannerBtn.className = !isSearch
+                ? 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition bg-amber-500 text-slate-950 shadow'
+                : 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800';
+
+            if (isSearch) stopCamera();
+        }
+
+        // Start rear phone camera
+        async function startCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Camera API requires HTTPS (works once uploaded to Cloudflare Pages).', 'error');
+                return;
+            }
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                cameraVideo.srcObject = mediaStream;
+                cameraVideo.classList.remove('hidden');
+                cameraGuide.classList.remove('hidden');
+                cameraPlaceholder.classList.add('hidden');
+                startCameraBtn.classList.add('hidden');
+                stopCameraBtn.classList.remove('hidden');
+                scanCardBtn.disabled = false;
+                ocrStatus.classList.add('hidden');
+            } catch (err) {
+                console.error('Camera start failed:', err);
+                showToast('Could not access camera. Please allow camera permissions.', 'error');
+            }
+        }
+
+        // Stop camera stream to save battery
+        function stopCamera() {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            cameraVideo.srcObject = null;
+            cameraVideo.classList.add('hidden');
+            cameraGuide.classList.add('hidden');
+            cameraPlaceholder.classList.remove('hidden');
+            startCameraBtn.classList.remove('hidden');
+            stopCameraBtn.classList.add('hidden');
+            scanCardBtn.disabled = true;
+        }
+
+        // Capture the top title strip of the video frame and run Tesseract OCR
+        async function scanCardFrame() {
+            if (!mediaStream || cameraVideo.videoWidth === 0) return;
+
+            scanCardBtn.disabled = true;
+            ocrStatus.classList.remove('hidden');
+            ocrStatus.textContent = 'Reading card title...';
+
+            try {
+                const vw = cameraVideo.videoWidth;
+                const vh = cameraVideo.videoHeight;
+
+                // Map the visible object-cover video coordinates accurately to the amber guide box
+                const videoRect = cameraVideo.getBoundingClientRect();
+                const guideRect = cameraGuide.getBoundingClientRect();
+
+                const containerRatio = videoRect.width / videoRect.height;
+                const videoRatio = vw / vh;
+
+                let renderW, renderH, offsetX, offsetY;
+                if (videoRatio > containerRatio) {
+                    renderH = videoRect.height;
+                    renderW = renderH * videoRatio;
+                    offsetX = (renderW - videoRect.width) / 2;
+                    offsetY = 0;
+                } else {
+                    renderW = videoRect.width;
+                    renderH = renderW / videoRatio;
+                    offsetX = 0;
+                    offsetY = (renderH - videoRect.height) / 2;
+                }
+
+                const scaleX = vw / renderW;
+                const scaleY = vh / renderH;
+
+                const cropX = Math.max(0, (guideRect.left - videoRect.left + offsetX) * scaleX);
+                const cropY = Math.max(0, (guideRect.top - videoRect.top + offsetY) * scaleY);
+                const cropW = Math.min(vw - cropX, guideRect.width * scaleX);
+                const cropH = Math.min(vh - cropY, guideRect.height * scaleY);
+
+                // Upscale slightly so small card fonts are easier for Tesseract to read
+                const targetW = Math.max(600, Math.round(cropW * 2));
+                const targetH = Math.round(targetW * (cropH / cropW));
+
+                captureCanvas.width = targetW;
+                captureCanvas.height = targetH;
+                const ctx = captureCanvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(cameraVideo, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
+
+                // Convert to high-contrast grayscale to eliminate colored frame textures
+                const imgData = ctx.getImageData(0, 0, targetW, targetH);
+                const d = imgData.data;
+                for (let i = 0; i < d.length; i += 4) {
+                    const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                    const enhanced = gray < 135 ? 0 : 255;
+                    d[i] = d[i + 1] = d[i + 2] = enhanced;
+                }
+                ctx.putImageData(imgData, 0, 0);
+
+                // Show the processed strip so you can verify framing & lighting
+                captureCanvas.classList.remove('hidden');
+                document.getElementById('capturePreviewLabel').classList.remove('hidden');
+
+                const result = await Tesseract.recognize(captureCanvas, 'eng', {
+                    tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE
+                });
+
+                const rawText = (result.data.text || '')
+                    .replace(/[^a-zA-Z0-9,'\-\s]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                if (!rawText) {
+                    ocrStatus.textContent = 'Could not read text clearly. Check the OCR Read Preview above and adjust lighting/distance.';
+                    return;
+                }
+
+                ocrStatus.textContent = `Detected: "${rawText}" — searching Scryfall...`;
+                switchTab('search');
+                searchInput.value = rawText;
+                await searchScryfall(rawText);
+            } catch (err) {
+                console.error('OCR error:', err);
+                ocrStatus.textContent = 'OCR failed. Try typing the name in Search Scryfall.';
+                showToast('Could not read card text.', 'error');
+            } finally {
+                scanCardBtn.disabled = !mediaStream;
+            }
+        }
+
+        // Load collection safely from localStorage
+        function loadCollection() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (err) {
+                console.error('Failed to load collection from localStorage:', err);
+                return [];
+            }
+        }
+
+        // Persist collection safely to localStorage
+        function saveCollection() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(collection));
+            } catch (err) {
+                console.error('Failed to save collection:', err);
+                showToast('Could not save to localStorage.', 'error');
+            }
+        }
+
+        // Display a non-blocking toast notification (replaces alert)
+        let toastTimeout = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastInner = document.getElementById('toastInner');
+
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-700 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-700 text-rose-200',
+                info: 'bg-slate-800/95 border-slate-600 text-slate-100'
+            };
+
+            toastInner.className = `px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-2 ${styles[type] || styles.info}`;
+            toastInner.textContent = message;
+            toast.classList.remove('hidden');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Helper to extract the best available card image (handles double-faced cards)
+        function getCardImage(card) {
+            if (card.image_uris && card.image_uris.normal) {
+                return card.image_uris.normal;
+            }
+            if (card.card_faces && card.card_faces[0] && card.card_faces[0].image_uris) {
+                return card.card_faces[0].image_uris.normal;
+            }
+            return PLACEHOLDER_IMG;
+        }
+
+        // Helper to get price for a selected finish
+        function getCardPrice(card, finish) {
+            const prices = card.prices || {};
+            if (finish === 'foil') return parseFloat(prices.usd_foil || prices.usd || 0);
+            if (finish === 'etched') return parseFloat(prices.usd_etched || prices.usd_foil || prices.usd || 0);
+            return parseFloat(prices.usd || 0);
+        }
+
+        // Query the Scryfall API
+        async function searchScryfall(query) {
+            searchStatus.classList.remove('hidden');
+            searchStatus.textContent = `Searching Scryfall for "${query}"...`;
+            searchResults.innerHTML = '';
+            searchBtn.disabled = true;
+
+            try {
+                // unique=prints lets you pick exact editions like Secret Lair drops
+                const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints&order=released&dir=desc`;
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        searchStatus.textContent = `No cards found matching "${query}". Try a different name or set code.`;
+                        return;
+                    }
+                    throw new Error(`Scryfall API returned status ${response.status}`);
+                }
+
+                const data = await response.json();
+                const cards = (data.data || []).slice(0, 12); // Show top 12 printings
+
+                searchStatus.textContent = `Showing ${cards.length} of ${data.total_cards} matching printings:`;
+                renderSearchResults(cards);
+            } catch (err) {
+                console.error('Scryfall search error:', err);
+                searchStatus.textContent = 'Error connecting to Scryfall API. Please check your connection and try again.';
+                showToast('Failed to reach Scryfall API.', 'error');
+            } finally {
+                searchBtn.disabled = false;
+            }
+        }
+
+        // Render Scryfall search results
+        function renderSearchResults(cards) {
+            searchResults.innerHTML = '';
+
+            cards.forEach(card => {
+                const imgUrl = getCardImage(card);
+                const el = document.createElement('div');
+                el.className = 'bg-slate-950 border border-slate-800 rounded-2xl p-3 flex flex-col gap-3';
+
+                el.innerHTML = `
+                    <div class="relative aspect-[336/468] w-full overflow-hidden rounded-xl bg-slate-900">
+                        <img src="${imgUrl}" alt="${escapeHtml(card.name)}" onerror="this.src='${PLACEHOLDER_IMG}'" class="w-full h-full object-cover" loading="lazy" />
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-semibold text-sm text-white truncate" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
+                        <p class="text-xs text-slate-400 truncate">${escapeHtml(card.set_name)} (${escapeHtml(card.set.toUpperCase())} #${escapeHtml(card.collector_number)})</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select class="finish-select flex-1 px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500">
+                            <option value="nonfoil">Nonfoil ($${getCardPrice(card, 'nonfoil').toFixed(2)})</option>
+                            <option value="foil">Foil ($${getCardPrice(card, 'foil').toFixed(2)})</option>
+                            <option value="etched">Etched ($${getCardPrice(card, 'etched').toFixed(2)})</option>
+                        </select>
+                        <button class="add-btn px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition shrink-0">
+                            + Add
+                        </button>
+                    </div>
+                `;
+
+                const addBtn = el.querySelector('.add-btn');
+                const finishSelect = el.querySelector('.finish-select');
+                addBtn.addEventListener('click', () => {
+                    addCardToCollection(card, finishSelect.value);
+                });
+
+                searchResults.appendChild(el);
+            });
+        }
+
+        // Add a card (or increment its quantity if same printing + finish exists)
+        function addCardToCollection(card, finish) {
+            const key = `${card.id}_${finish}`;
+            const existing = collection.find(item => item.key === key);
+            const priceUsd = getCardPrice(card, finish);
+
+            if (existing) {
+                existing.quantity += 1;
+                showToast(`Added another ${card.name} (${finish}). Total: ${existing.quantity}`, 'success');
+            } else {
+                collection.unshift({
+                    key,
+                    scryfall_id: card.id,
+                    name: card.name,
+                    set_code: card.set.toUpperCase(),
+                    set_name: card.set_name,
+                    collector_number: card.collector_number,
+                    finish,
+                    quantity: 1,
+                    price_usd: priceUsd,
+                    image_url: getCardImage(card),
+                    added_at: new Date().toISOString()
+                });
+                showToast(`Added ${card.name} (${finish}) to your collection!`, 'success');
+            }
+
+            saveCollection();
+            renderCollection();
+        }
+
+        // Adjust card quantity (+1 or -1)
+        function updateQuantity(key, delta) {
+            const idx = collection.findIndex(item => item.key === key);
+            if (idx === -1) return;
+
+            collection[idx].quantity += delta;
+            if (collection[idx].quantity <= 0) {
+                const removedName = collection[idx].name;
+                collection.splice(idx, 1);
+                showToast(`Removed ${removedName} from collection.`, 'info');
+            }
+
+            saveCollection();
+            renderCollection();
+        }
+
+        // Update summary statistics
+        function updateStats() {
+            const totalCards = collection.reduce((sum, c) => sum + c.quantity, 0);
+            const uniqueCards = collection.length;
+            const totalValue = collection.reduce((sum, c) => sum + (c.price_usd * c.quantity), 0);
+
+            document.getElementById('statTotalCards').textContent = totalCards.toLocaleString();
+            document.getElementById('statUniqueCards').textContent = uniqueCards.toLocaleString();
+            document.getElementById('statTotalValue').textContent = `$${totalValue.toFixed(2)}`;
+        }
+
+        // Render the saved collection grid
+        function renderCollection() {
+            updateStats();
+
+            const query = filterInput.value.trim().toLowerCase();
+            const filtered = collection.filter(c =>
+                c.name.toLowerCase().includes(query) ||
+                c.set_name.toLowerCase().includes(query) ||
+                c.set_code.toLowerCase().includes(query)
+            );
+
+            if (collection.length === 0) {
+                emptyState.classList.remove('hidden');
+                collectionGrid.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            collectionGrid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                collectionGrid.innerHTML = `<p class="col-span-full text-center text-sm text-slate-400 py-8">No saved cards match "${escapeHtml(query)}".</p>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'mtg-card bg-slate-900 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5';
+
+                const finishBadge = item.finish === 'foil'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                    : item.finish === 'etched'
+                        ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
+                        : 'bg-slate-800 text-slate-300 border-slate-700';
+
+                el.innerHTML = `
+                    <div class="relative aspect-[336/468] w-full overflow-hidden rounded-xl bg-slate-950">
+                        <img src="${item.image_url}" alt="${escapeHtml(item.name)}" onerror="this.src='${PLACEHOLDER_IMG}'" class="w-full h-full object-cover" loading="lazy" />
+                        <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-950/85 text-white border border-slate-700">
+                            x${item.quantity}
+                        </span>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-semibold text-sm text-white truncate" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
+                        <p class="text-xs text-slate-400 truncate">${escapeHtml(item.set_code)} #${escapeHtml(item.collector_number)} • $${(item.price_usd * item.quantity).toFixed(2)}</p>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <span class="px-2 py-0.5 rounded-md border text-[11px] font-medium capitalize ${finishBadge}">${escapeHtml(item.finish)}</span>
+                        <div class="flex items-center gap-1">
+                            <button class="dec-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-200 text-sm font-bold transition" aria-label="Decrease quantity">−</button>
+                            <button class="inc-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-emerald-900/60 text-slate-200 text-sm font-bold transition" aria-label="Increase quantity">+</button>
+                        </div>
+                    </div>
+                `;
+
+                el.querySelector('.dec-btn').addEventListener('click', () => updateQuantity(item.key, -1));
+                el.querySelector('.inc-btn').addEventListener('click', () => updateQuantity(item.key, 1));
+                collectionGrid.appendChild(el);
+            });
+        }
+
+        // Export saved collection as a CSV file
+        function exportToCsv() {
+            if (collection.length === 0) {
+                showToast('Add some cards before exporting a CSV!', 'info');
+                return;
+            }
+
+            const headers = ['Quantity', 'Name', 'Set Code', 'Set Name', 'Collector Number', 'Finish', 'Scryfall ID', 'Price USD'];
+            const rows = collection.map(c => [
+                c.quantity,
+                `"${String(c.name).replace(/"/g, '""')}"`,
+                c.set_code,
+                `"${String(c.set_name).replace(/"/g, '""')}"`,
+                c.collector_number,
+                c.finish,
+                c.scryfall_id,
+                c.price_usd.toFixed(2)
+            ]);
+
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `mtg-collection-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`Exported ${collection.length} unique printings to CSV!`, 'success');
+        }
+
+        // Simple HTML escaping for safety
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Event Listeners
+        searchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const q = searchInput.value.trim();
+            if (q) searchScryfall(q);
+        });
+
+        filterInput.addEventListener('input', renderCollection);
+        exportCsvBtn.addEventListener('click', exportToCsv);
+
+        clearAllBtn.addEventListener('click', () => {
+            if (collection.length === 0) return;
+            collection = [];
+            saveCollection();
+            renderCollection();
+            showToast('Cleared local collection.', 'info');
+        });
+
+        // Tab & Camera event listeners
+        tabSearchBtn.addEventListener('click', () => switchTab('search'));
+        tabScannerBtn.addEventListener('click', () => switchTab('scanner'));
+        startCameraBtn.addEventListener('click', startCamera);
+        stopCameraBtn.addEventListener('click', stopCamera);
+        scanCardBtn.addEventListener('click', scanCardFrame);
+
+        // Initial render on page load
+        renderCollection();
+    </script>
+</body>
+</html>
