@@ -351,17 +351,6 @@
             showToast('Cleared collection.', 'info');
         });
 
-        // Tab & Camera event listeners
-        tabSearchBtn.addEventListener('click', () => switchTab('search'));
-        tabScannerBtn.addEventListener('click', () => switchTab('scanner'));
-        startCameraBtn.addEventListener('click', startCamera);
-        stopCameraBtn.addEventListener('click', stopCamera);
-        scanCardBtn.addEventListener('click', scanCardFrame);
-
-        // Initial render from local backup, then sync live from Cloudflare D1
-        renderCollection();
-        syncFromDatabase();
-
         // --- Camera Scanner & Improved OCR Logic ---
         let cameraStream = null;
         const cameraVideo = document.getElementById('cameraVideo');
@@ -378,6 +367,17 @@
         const tabScannerBtn = document.getElementById('tabScannerBtn');
         const searchPanel = document.getElementById('searchPanel');
         const scannerPanel = document.getElementById('scannerPanel');
+
+        // Tab & Camera event listeners (must be after DOM element declarations)
+        tabSearchBtn.addEventListener('click', () => switchTab('search'));
+        tabScannerBtn.addEventListener('click', () => switchTab('scanner'));
+        startCameraBtn.addEventListener('click', startCamera);
+        stopCameraBtn.addEventListener('click', stopCamera);
+        scanCardBtn.addEventListener('click', scanCardFrame);
+
+        // Initial render from local backup, then sync live from Cloudflare D1
+        renderCollection();
+        syncFromDatabase();
 
         function switchTab(tab) {
             if (tab === 'search') {
