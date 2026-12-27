@@ -361,6 +361,168 @@
         // Initial render from local backup, then sync live from Cloudflare D1
         renderCollection();
         syncFromDatabase();
+
+        // --- Camera Scanner & Improved OCR Logic ---
+        let cameraStream = null;
+        const cameraVideo = document.getElementById('cameraVideo');
+        const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+        const cameraGuide = document.getElementById('cameraGuide');
+        const captureCanvas = document.getElementById('captureCanvas');
+        const capturePreviewLabel = document.getElementById('capturePreviewLabel');
+        const startCameraBtn = document.getElementById('startCameraBtn');
+        const scanCardBtn = document.getElementById('scanCardBtn');
+        const stopCameraBtn = document.getElementById('stopCameraBtn');
+        const ocrStatus = document.getElementById('ocrStatus');
+
+        const tabSearchBtn = document.getElementById('tabSearchBtn');
+        const tabScannerBtn = document.getElementById('tabScannerBtn');
+        const searchPanel = document.getElementById('searchPanel');
+        const scannerPanel = document.getElementById('scannerPanel');
+
+        function switchTab(tab) {
+            if (tab === 'search') {
+                searchPanel.classList.remove('hidden');
+                scannerPanel.classList.add('hidden');
+                tabSearchBtn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition bg-amber-500 text-slate-950 shadow';
+                tabScannerBtn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800';
+            } else {
+                searchPanel.classList.add('hidden');
+                scannerPanel.classList.remove('hidden');
+                tabScannerBtn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition bg-amber-500 text-slate-950 shadow';
+                tabSearchBtn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800';
+            }
+        }
+
+        async function startCamera() {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                cameraVideo.srcObject = cameraStream;
+                cameraVideo.classList.remove('hidden');
+                cameraGuide.classList.remove('hidden');
+                cameraPlaceholder.classList.add('hidden');
+                startCameraBtn.classList.add('hidden');
+                stopCameraBtn.classList.remove('hidden');
+                scanCardBtn.disabled = false;
+            } catch (err) {
+                console.error('Camera error:', err);
+                showToast('Could not access camera. Check browser permissions.', 'error');
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            cameraVideo.classList.add('hidden');
+            cameraGuide.classList.add('hidden');
+            cameraPlaceholder.classList.remove('hidden');
+            startCameraBtn.classList.remove('hidden');
+            stopCameraBtn.classList.add('hidden');
+            scanCardBtn.disabled = true;
+        }
+
+        // Clean stray border/mana-symbol letters that OCR sometimes adds
+        function cleanOcrText(raw) {
+            return raw
+                .replace(/[^a-zA-Z0-9\s',\-]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                // Strip stray 1-character noise tokens at the edges (except 'I' or 'A' inside a name)
+                .replace(/^(?:[a-zA-Z0-9]\s+)+/, '')
+                .replace(/(?:\s+[a-zA-Z0-9])+$/, '')
+                .trim();
+        }
+
+        // Convert the cropped title bar to crisp black-and-white for Tesseract
+        function preprocessToCanvas(videoEl, guideEl, canvasEl) {
+            const vRect = videoEl.getBoundingClientRect();
+            const gRect = guideEl.getBoundingClientRect();
+            const vw = videoEl.videoWidth;
+            const vh = videoEl.videoHeight;
+
+            // Match object-cover scaling
+            const videoAspect = vw / vh;
+            const viewAspect = vRect.width / vRect.height;
+            let renderW, renderH, offsetX, offsetY;
+
+            if (videoAspect > viewAspect) {
+                renderH = vRect.height;
+                renderW = renderH * videoAspect;
+                offsetX = (renderW - vRect.width) / 2;
+                offsetY = 0;
+            } else {
+                renderW = vRect.width;
+                renderH = renderW / videoAspect;
+                offsetX = 0;
+                offsetY = (renderH - vRect.height) / 2;
+            }
+
+            const scaleX = vw / renderW;
+            const scaleY = vh / renderH;
+
+            const sx = (gRect.left - vRect.left + offsetX) * scaleX;
+            const sy = (gRect.top - vRect.top + offsetY) * scaleY;
+            const sw = gRect.width * scaleX;
+            const sh = gRect.height * scaleY;
+
+            // Draw slightly enlarged for better OCR accuracy
+            canvasEl.width = Math.max(1, Math.round(sw * 1.5));
+            canvasEl.height = Math.max(1, Math.round(sh * 1.5));
+            const ctx = canvasEl.getContext('2d');
+            ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, canvasEl.width, canvasEl.height);
+
+            // Convert to high-contrast grayscale (helps cut through card frame colors)
+            const imgData = ctx.getImageData(0, 0, canvasEl.width, canvasEl.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                // Adaptive-style contrast boost
+                const val = gray > 135 ? 255 : (gray < 95 ? 0 : (gray - 95) * (255 / 40));
+                d[i] = d[i + 1] = d[i + 2] = val;
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        async function scanCardFrame() {
+            if (!cameraStream || cameraVideo.videoWidth === 0) return;
+
+            scanCardBtn.disabled = true;
+            ocrStatus.classList.remove('hidden');
+            ocrStatus.textContent = 'Reading card title...';
+
+            try {
+                preprocessToCanvas(cameraVideo, cameraGuide, captureCanvas);
+                captureCanvas.classList.remove('hidden');
+                capturePreviewLabel.classList.remove('hidden');
+
+                // Run Tesseract in single-line mode with a card-name character whitelist
+                const { data: { text } } = await Tesseract.recognize(captureCanvas, 'eng', {
+                    tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
+                    tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',- "
+                });
+
+                const cleaned = cleanOcrText(text);
+                if (!cleaned || cleaned.length < 2) {
+                    ocrStatus.textContent = 'Could not read a clear card name. Hold steady and avoid glare.';
+                    scanCardBtn.disabled = false;
+                    return;
+                }
+
+                ocrStatus.textContent = `Detected: "${cleaned}" — searching Scryfall...`;
+                searchInput.value = cleaned;
+                switchTab('search');
+                searchForm.dispatchEvent(new Event('submit', { cancelable: true }));
+            } catch (err) {
+                console.error('OCR error:', err);
+                ocrStatus.textContent = 'Scanner error. Try again.';
+            } finally {
+                scanCardBtn.disabled = false;
+            }
+        }
     </script>
 </body>
 </html>
