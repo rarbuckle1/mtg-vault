@@ -20,7 +20,7 @@ export default {
         // Strip data URL prefix if present (e.g., "data:image/jpeg;base64,")
         const base64Data = image.includes(",") ? image.split(",")[1] : image;
 
-        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
         const payload = {
           contents: [
             {
