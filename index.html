@@ -941,6 +941,7 @@
                 const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.8);
 
                 // Try Vision AI endpoint first (/api/identify)
+                let aiFallbackReason = '';
                 const aiRes = await fetch('/api/identify', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -965,17 +966,31 @@
                         searchForm.dispatchEvent(new Event('submit', { cancelable: true }));
                         return;
                     }
+                } else {
+                    try {
+                        const errJson = await aiRes.json();
+                        aiFallbackReason = errJson.error || `HTTP ${aiRes.status}`;
+                    } catch {
+                        aiFallbackReason = `HTTP ${aiRes.status}`;
+                    }
                 }
 
                 // Fallback to on-device Tesseract OCR if /api/identify is unavailable
-                ocrStatus.textContent = 'AI Vision unavailable, falling back to on-device OCR...';
+                ocrStatus.textContent = aiFallbackReason
+                    ? `AI Vision (${aiFallbackReason}), using on-device OCR...`
+                    : 'AI Vision unavailable, falling back to on-device OCR...';
                 preprocessToCanvas(cameraVideo, cameraGuide, captureCanvas);
                 const { data: { text } } = await Tesseract.recognize(captureCanvas, 'eng', {
                     tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK,
                     tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',- "
                 });
 
-                const cleaned = cleanOcrText(text);
+                // Only use the first non-empty line (the card title) so rules text isn't included
+                const firstLine = (text || '')
+                    .split(/\r?\n/)
+                    .map(l => l.trim())
+                    .find(l => l.length >= 3) || '';
+                const cleaned = cleanOcrText(firstLine);
                 if (!cleaned || cleaned.length < 3) {
                     ocrStatus.textContent = 'Could not read a clear card. Hold steady with good lighting and try again.';
                     return;
