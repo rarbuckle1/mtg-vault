@@ -152,8 +152,8 @@
         <!-- Camera Scanner Panel -->
         <section id="scannerPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
             <div>
-                <h2 class="text-base sm:text-lg font-semibold text-white">Camera Card Scanner (Beta)</h2>
-                <p class="text-xs sm:text-sm text-slate-400">Point your phone camera at the <strong>card title</strong> at the top of the card, inside the amber frame, then tap <strong>Snap &amp; Read Card</strong>.</p>
+                <h2 class="text-base sm:text-lg font-semibold text-white">Camera Card Scanner (AI Vision)</h2>
+                <p class="text-xs sm:text-sm text-slate-400">Frame the <strong>whole card</strong> (artwork + title) in the viewfinder and tap <strong>Snap &amp; Identify Card</strong>.</p>
             </div>
 
             <!-- Live Camera Viewfinder -->
@@ -163,8 +163,8 @@
                     Tap <strong class="text-white">Start Camera</strong> below to open your rear camera.
                 </div>
                 <!-- Guide box for the card title region -->
-                <div id="cameraGuide" class="hidden pointer-events-none absolute inset-x-6 top-6 h-16 border-2 border-amber-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-end justify-center pb-1">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-300 bg-slate-950/80 px-2 py-0.5 rounded">Align Card Name Here</span>
+                <div id="cameraGuide" class="hidden pointer-events-none absolute inset-x-10 inset-y-4 border-2 border-amber-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-end justify-center pb-2">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-300 bg-slate-950/80 px-2 py-0.5 rounded">Frame Entire Card Here</span>
                 </div>
             </div>
 
@@ -923,13 +923,53 @@
 
             scanCardBtn.disabled = true;
             ocrStatus.classList.remove('hidden');
-            ocrStatus.textContent = 'Reading card title...';
+            ocrStatus.textContent = 'Identifying card with AI Vision...';
 
             try {
-                preprocessToCanvas(cameraVideo, cameraGuide, captureCanvas);
+                // Capture the full video frame resized cleanly for Vision AI
+                const maxW = 768;
+                const scale = Math.min(1, maxW / cameraVideo.videoWidth);
+                captureCanvas.width = Math.round(cameraVideo.videoWidth * scale);
+                captureCanvas.height = Math.round(cameraVideo.videoHeight * scale);
+                const ctx = captureCanvas.getContext('2d');
+                ctx.drawImage(cameraVideo, 0, 0, captureCanvas.width, captureCanvas.height);
+
                 captureCanvas.classList.remove('hidden');
                 capturePreviewLabel.classList.remove('hidden');
+                capturePreviewLabel.textContent = 'Captured Snapshot Sent to Scanner';
 
+                const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.8);
+
+                // Try Vision AI endpoint first (/api/identify)
+                const aiRes = await fetch('/api/identify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: dataUrl })
+                });
+
+                if (aiRes.ok) {
+                    const result = await aiRes.json();
+                    const detectedName = (result.name || '').trim();
+                    const detectedSet = (result.set || '').trim();
+                    const detectedNum = (result.collector_number || '').trim();
+
+                    if (detectedName) {
+                        const label = detectedSet && detectedNum
+                            ? `${detectedName} (${detectedSet.toUpperCase()} #${detectedNum})`
+                            : detectedName;
+                        ocrStatus.textContent = `Identified: "${label}" — searching Scryfall...`;
+                        searchInput.value = (detectedSet && detectedNum)
+                            ? `set:${detectedSet.toLowerCase()} cn:${detectedNum}`
+                            : detectedName;
+                        switchTab('search');
+                        searchForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                        return;
+                    }
+                }
+
+                // Fallback to on-device Tesseract OCR if /api/identify is unavailable
+                ocrStatus.textContent = 'AI Vision unavailable, falling back to on-device OCR...';
+                preprocessToCanvas(cameraVideo, cameraGuide, captureCanvas);
                 const { data: { text } } = await Tesseract.recognize(captureCanvas, 'eng', {
                     tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK,
                     tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',- "
@@ -937,8 +977,7 @@
 
                 const cleaned = cleanOcrText(text);
                 if (!cleaned || cleaned.length < 3) {
-                    ocrStatus.textContent = 'Could not read a clear card name. Hold steady and fill the amber box with the card title.';
-                    scanCardBtn.disabled = false;
+                    ocrStatus.textContent = 'Could not read a clear card. Hold steady with good lighting and try again.';
                     return;
                 }
 
@@ -946,7 +985,6 @@
                 searchInput.value = cleaned;
                 switchTab('search');
 
-                // Try Scryfall's fuzzy name lookup first to tolerate minor OCR typos
                 const fuzzyRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleaned)}`);
                 if (fuzzyRes.ok) {
                     const card = await fuzzyRes.json();
@@ -955,7 +993,7 @@
 
                 searchForm.dispatchEvent(new Event('submit', { cancelable: true }));
             } catch (err) {
-                console.error('OCR error:', err);
+                console.error('Scanner error:', err);
                 ocrStatus.textContent = 'Scanner error. Try again.';
             } finally {
                 scanCardBtn.disabled = false;
