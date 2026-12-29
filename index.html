@@ -976,9 +976,12 @@
                 }
 
                 // Fallback to on-device Tesseract OCR if /api/identify is unavailable
-                ocrStatus.textContent = aiFallbackReason
+                const fallbackMsg = aiFallbackReason
                     ? `AI Vision (${aiFallbackReason}), using on-device OCR...`
                     : 'AI Vision unavailable, falling back to on-device OCR...';
+                ocrStatus.textContent = fallbackMsg;
+                showToast(fallbackMsg, 'info');
+
                 preprocessToCanvas(cameraVideo, cameraGuide, captureCanvas);
                 const { data: { text } } = await Tesseract.recognize(captureCanvas, 'eng', {
                     tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK,
@@ -990,7 +993,8 @@
                     .split(/\r?\n/)
                     .map(l => l.trim())
                     .find(l => l.length >= 3) || '';
-                const cleaned = cleanOcrText(firstLine);
+                // Also trim off trailing mana-cost noise (e.g., "oe TTT If...")
+                const cleaned = cleanOcrText(firstLine).split(/\s{2,}/)[0].trim();
                 if (!cleaned || cleaned.length < 3) {
                     ocrStatus.textContent = 'Could not read a clear card. Hold steady with good lighting and try again.';
                     return;
