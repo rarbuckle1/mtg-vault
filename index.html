@@ -959,9 +959,9 @@
                             ? `${detectedName} (${detectedSet.toUpperCase()} #${detectedNum})`
                             : detectedName;
                         ocrStatus.textContent = `Identified: "${label}" — searching Scryfall...`;
-                        searchInput.value = (detectedSet && detectedNum)
-                            ? `set:${detectedSet.toLowerCase()} cn:${detectedNum}`
-                            : detectedName;
+                        // Always search by the exact card name so a misread 3-letter set code
+                        // (e.g., TRK misread as SLD) doesn't return the wrong card.
+                        searchInput.value = `!"${detectedName}"`;
                         switchTab('search');
                         searchForm.dispatchEvent(new Event('submit', { cancelable: true }));
                         return;
