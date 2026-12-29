@@ -60,6 +60,12 @@
 
             <!-- Action Buttons -->
             <div class="flex flex-wrap items-center gap-2">
+                <a id="ebayStoreLink" href="https://www.ebay.com" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    eBay Store
+                </a>
                 <input id="importCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
                 <button id="importCsvBtn" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-sm font-medium transition flex items-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -89,18 +95,53 @@
     <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
 
         <!-- Stats Summary Row -->
-        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Cards</p>
-                <p id="statTotalCards" class="text-2xl sm:text-3xl font-bold text-white mt-1">0</p>
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 text-center">
+                <p id="statTotalValue" class="text-2xl sm:text-3xl font-bold text-emerald-400">$0.00</p>
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mt-1">Collection Value</p>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Unique Printings</p>
-                <p id="statUniqueCards" class="text-2xl sm:text-3xl font-bold text-amber-400 mt-1">0</p>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 text-center">
+                <p id="statTotalCards" class="text-2xl sm:text-3xl font-bold text-sky-400">0</p>
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mt-1">Total Cards Collected</p>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Est. Total Value (USD)</p>
-                <p id="statTotalValue" class="text-2xl sm:text-3xl font-bold text-emerald-400 mt-1">$0.00</p>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 text-center">
+                <p id="statUniqueCards" class="text-2xl sm:text-3xl font-bold text-amber-400">0</p>
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mt-1">Unique Printings</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 text-center">
+                <p id="statPercentCollected" class="text-2xl sm:text-3xl font-bold text-purple-400">0.00%</p>
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mt-1">of All Magic Printings</p>
+            </div>
+        </section>
+
+        <!-- Collection Statistics Highlights -->
+        <section id="highlightsSection" class="space-y-3 hidden">
+            <h2 class="text-base sm:text-lg font-semibold text-white">Collection Statistics</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Most Valuable Card -->
+                <div id="highlightMostValuable" class="bg-gradient-to-br from-amber-950/50 to-slate-900 border border-amber-500/40 rounded-2xl p-4 flex gap-4 items-center"></div>
+                <!-- Most Collected Card -->
+                <div id="highlightMostCollected" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex gap-4 items-center"></div>
+                <!-- Least Valuable Card -->
+                <div id="highlightLeastValuable" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex gap-4 items-center"></div>
+            </div>
+
+            <!-- Money vs Bulk Donut Charts -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-6">
+                    <div class="flex flex-col items-center">
+                        <h3 class="text-sm font-semibold text-white mb-3">Money vs Bulk Card Quantity</h3>
+                        <svg id="chartQtySvg" viewBox="0 0 120 120" class="w-36 h-36 -rotate-90"></svg>
+                    </div>
+                    <div id="chartQtyLegend" class="space-y-2 text-xs sm:text-sm text-slate-300 flex-1 w-full"></div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-6">
+                    <div class="flex flex-col items-center">
+                        <h3 class="text-sm font-semibold text-white mb-3">Money vs Bulk Card Value</h3>
+                        <svg id="chartValSvg" viewBox="0 0 120 120" class="w-36 h-36 -rotate-90"></svg>
+                    </div>
+                    <div id="chartValLegend" class="space-y-2 text-xs sm:text-sm text-slate-300 flex-1 w-full"></div>
+                </div>
             </div>
         </section>
 
@@ -192,14 +233,32 @@
 
         <!-- Saved Collection Section -->
         <section class="space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <h2 class="text-lg font-semibold text-white">Your Saved Collection</h2>
-                <input
-                    id="filterInput"
-                    type="text"
-                    placeholder="Filter collection by name or set..."
-                    class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
+                <div class="flex flex-wrap items-center gap-2">
+                    <input
+                        id="filterInput"
+                        type="text"
+                        placeholder="Search name or set..."
+                        class="w-full sm:w-48 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                    <select id="setFilterSelect" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="all">All Sets</option>
+                    </select>
+                    <select id="tierFilterSelect" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="all">All Values</option>
+                        <option value="money">Money ($20+)</option>
+                        <option value="mid">Mid-Range ($1–$19.99)</option>
+                        <option value="bulk">Bulk (&lt;$1)</option>
+                    </select>
+                    <select id="sortSelect" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="recent">Sort: Recently Added</option>
+                        <option value="price_desc">Sort: Highest Value</option>
+                        <option value="price_asc">Sort: Lowest Value</option>
+                        <option value="qty_desc">Sort: Most Collected</option>
+                        <option value="name_asc">Sort: Name (A–Z)</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Empty State -->
@@ -232,6 +291,18 @@
         const statTotalCards = document.getElementById('statTotalCards');
         const statUniqueCards = document.getElementById('statUniqueCards');
         const statTotalValue = document.getElementById('statTotalValue');
+        const statPercentCollected = document.getElementById('statPercentCollected');
+        const highlightsSection = document.getElementById('highlightsSection');
+        const highlightMostValuable = document.getElementById('highlightMostValuable');
+        const highlightMostCollected = document.getElementById('highlightMostCollected');
+        const highlightLeastValuable = document.getElementById('highlightLeastValuable');
+        const chartQtySvg = document.getElementById('chartQtySvg');
+        const chartQtyLegend = document.getElementById('chartQtyLegend');
+        const chartValSvg = document.getElementById('chartValSvg');
+        const chartValLegend = document.getElementById('chartValLegend');
+        const setFilterSelect = document.getElementById('setFilterSelect');
+        const tierFilterSelect = document.getElementById('tierFilterSelect');
+        const sortSelect = document.getElementById('sortSelect');
         const importCsvBtn = document.getElementById('importCsvBtn');
         const importCsvInput = document.getElementById('importCsvInput');
         const exportCsvBtn = document.getElementById('exportCsvBtn');
@@ -305,146 +376,141 @@
 
         // --- Cloudflare D1 API Sync ---
 
-        async function syncFromDatabase() {
-            try {
-                const res = await fetch(API_URL, { method: 'GET' });
-                if (!res.ok) throw new Error(`API returned ${res.status}`);
-                const data = await res.json();
-                collection = Array.isArray(data) ? data : [];
-                dbConnected = true;
-                saveCollection();
-                storageBadge.textContent = 'Connected to Cloudflare D1 ☁️';
-                storageBadge.className = 'text-emerald-400 font-medium';
-                renderCollection();
-            } catch (err) {
-                console.warn('D1 API unavailable, using localStorage:', err);
-                dbConnected = false;
-                storageBadge.textContent = 'Local Backup (Offline / Preview)';
-                storageBadge.className = 'text-amber-400 font-medium';
+        // Approximate total unique Magic printings on Scryfall for percentage calculation
+        const TOTAL_MTG_PRINTINGS = 113400;
+
+        function renderHighlightCard(el, title, card, accentClass, valueText) {
+            if (!card) {
+                el.innerHTML = `<div class="text-xs text-slate-500">No data yet</div>`;
+                return;
             }
+            el.innerHTML = `
+                <img
+                    src="${escapeHtml(card.image_url || PLACEHOLDER_IMG)}"
+                    alt="${escapeHtml(card.name)}"
+                    onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';"
+                    class="w-16 sm:w-20 h-auto rounded-lg shadow-lg shrink-0"
+                />
+                <div class="min-w-0 flex-1">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">${escapeHtml(title)}</p>
+                    <h3 class="text-sm font-bold text-white leading-tight truncate mt-0.5" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
+                    <p class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(card.set_name || card.set_code)} • ${escapeHtml(card.finish)}</p>
+                    <p class="text-lg font-bold ${accentClass} mt-1">${escapeHtml(valueText)}</p>
+                </div>
+            `;
         }
 
-        async function saveCardToDb(card) {
-            if (!dbConnected) return;
-            try {
-                const res = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(card)
-                });
-                if (!res.ok) throw new Error(`POST failed: ${res.status}`);
-            } catch (err) {
-                console.error('Failed to save card to D1:', err);
-                showToast('Saved locally, but D1 sync failed.', 'error');
-            }
-        }
+        function renderDonutChart(svgEl, legendEl, segments, formatFn) {
+            const total = segments.reduce((s, seg) => s + seg.value, 0);
+            const r = 42;
+            const circ = 2 * Math.PI * r;
+            let offset = 0;
 
-        async function deleteFromDb(key, clearAll = false) {
-            if (!dbConnected) return;
-            try {
-                const url = clearAll ? `${API_URL}?all=1` : `${API_URL}?key=${encodeURIComponent(key)}`;
-                const res = await fetch(url, { method: 'DELETE' });
-                if (!res.ok) throw new Error(`DELETE failed: ${res.status}`);
-            } catch (err) {
-                console.error('Failed to delete from D1:', err);
-                showToast('Removed locally, but D1 sync failed.', 'error');
-            }
-        }
-
-        // --- Scryfall Card Helpers ---
-
-        function getCardImage(card) {
-            if (card.image_uris && card.image_uris.normal) return card.image_uris.normal;
-            if (card.card_faces && card.card_faces[0]?.image_uris?.normal) return card.card_faces[0].image_uris.normal;
-            return PLACEHOLDER_IMG;
-        }
-
-        function getCardPrice(card, finish) {
-            const p = card.prices || {};
-            if (finish === 'foil') return parseFloat(p.usd_foil || p.usd || 0);
-            if (finish === 'etched') return parseFloat(p.usd_etched || p.usd_foil || p.usd || 0);
-            return parseFloat(p.usd || p.usd_foil || 0);
-        }
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        // --- Collection Actions & Rendering ---
-
-        function addCardToCollection(card, finish) {
-            const key = `${card.id}_${finish}`;
-            const existing = collection.find(item => item.key === key);
-            const priceUsd = getCardPrice(card, finish);
-            let record;
-
-            if (existing) {
-                existing.quantity += 1;
-                existing.price_usd = priceUsd;
-                record = existing;
-                showToast(`Added another ${card.name} (${finish}). Total: ${existing.quantity}`, 'success');
-            } else {
-                record = {
-                    key,
-                    scryfall_id: card.id,
-                    name: card.name,
-                    set_code: card.set.toUpperCase(),
-                    set_name: card.set_name,
-                    collector_number: card.collector_number,
-                    finish,
-                    quantity: 1,
-                    price_usd: priceUsd,
-                    image_url: getCardImage(card),
-                    added_at: new Date().toISOString()
-                };
-                collection.unshift(record);
-                showToast(`Added ${card.name} (${finish}) to your collection!`, 'success');
+            if (total <= 0) {
+                svgEl.innerHTML = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="#1e293b" stroke-width="20"></circle>`;
+                legendEl.innerHTML = `<p class="text-slate-500 text-xs">Add cards to see breakdown.</p>`;
+                return;
             }
 
-            saveCollection();
-            renderCollection();
-            saveCardToDb(record);
-        }
+            svgEl.innerHTML = segments.map(seg => {
+                const pct = seg.value / total;
+                const dash = pct * circ;
+                const html = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${seg.color}" stroke-width="20" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}"></circle>`;
+                offset += dash;
+                return html;
+            }).join('');
 
-        function updateQuantity(key, delta) {
-            const idx = collection.findIndex(item => item.key === key);
-            if (idx === -1) return;
-
-            collection[idx].quantity += delta;
-            if (collection[idx].quantity <= 0) {
-                const removedName = collection[idx].name;
-                collection.splice(idx, 1);
-                showToast(`Removed ${removedName} from collection.`, 'info');
-                deleteFromDb(key);
-            } else {
-                saveCardToDb(collection[idx]);
-            }
-
-            saveCollection();
-            renderCollection();
+            legendEl.innerHTML = segments.map(seg => `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${seg.color}"></span>
+                        <span class="text-slate-300">${escapeHtml(seg.label)}</span>
+                    </span>
+                    <span class="font-semibold text-white">${escapeHtml(formatFn(seg.value))}</span>
+                </div>
+            `).join('');
         }
 
         function renderCollection() {
+            // Populate Set Filter dropdown while keeping current selection
+            const currentSet = setFilterSelect.value || 'all';
+            const uniqueSets = [...new Set(collection.map(c => c.set_code).filter(Boolean))].sort();
+            setFilterSelect.innerHTML = `<option value="all">All Sets (${uniqueSets.length})</option>` +
+                uniqueSets.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            if (uniqueSets.includes(currentSet)) setFilterSelect.value = currentSet;
+
             const filter = (filterInput.value || '').trim().toLowerCase();
-            const filtered = filter
-                ? collection.filter(c =>
+            const setFilter = setFilterSelect.value || 'all';
+            const tierFilter = tierFilterSelect.value || 'all';
+            const sortBy = sortSelect.value || 'recent';
+
+            let filtered = collection.filter(c => {
+                const matchesText = !filter ||
                     c.name.toLowerCase().includes(filter) ||
                     c.set_code.toLowerCase().includes(filter) ||
-                    (c.set_name || '').toLowerCase().includes(filter)
-                )
-                : collection;
+                    (c.set_name || '').toLowerCase().includes(filter);
+                const matchesSet = setFilter === 'all' || c.set_code === setFilter;
+                const price = Number(c.price_usd) || 0;
+                const matchesTier = tierFilter === 'all' ||
+                    (tierFilter === 'money' && price >= 20) ||
+                    (tierFilter === 'mid' && price >= 1 && price < 20) ||
+                    (tierFilter === 'bulk' && price < 1);
+                return matchesText && matchesSet && matchesTier;
+            });
 
-            // Update stats
+            // Apply sorting
+            if (sortBy === 'price_desc') filtered.sort((a, b) => (Number(b.price_usd) || 0) - (Number(a.price_usd) || 0));
+            else if (sortBy === 'price_asc') filtered.sort((a, b) => (Number(a.price_usd) || 0) - (Number(b.price_usd) || 0));
+            else if (sortBy === 'qty_desc') filtered.sort((a, b) => (Number(b.quantity) || 0) - (Number(a.quantity) || 0));
+            else if (sortBy === 'name_asc') filtered.sort((a, b) => a.name.localeCompare(b.name));
+
+            // Update top stats row
             const totalCards = collection.reduce((sum, c) => sum + (Number(c.quantity) || 0), 0);
             const totalValue = collection.reduce((sum, c) => sum + (Number(c.quantity) || 0) * (Number(c.price_usd) || 0), 0);
-            statTotalCards.textContent = totalCards;
-            statUniqueCards.textContent = collection.length;
-            statTotalValue.textContent = `$${totalValue.toFixed(2)}`;
+            const pctCollected = ((collection.length / TOTAL_MTG_PRINTINGS) * 100).toFixed(2);
+            statTotalCards.textContent = totalCards.toLocaleString();
+            statUniqueCards.textContent = collection.length.toLocaleString();
+            statTotalValue.textContent = `$${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            statPercentCollected.textContent = `${pctCollected}%`;
+
+            // Update highlights & Money vs Bulk charts
+            if (collection.length > 0) {
+                highlightsSection.classList.remove('hidden');
+                const mostVal = [...collection].sort((a, b) => (Number(b.price_usd) || 0) - (Number(a.price_usd) || 0))[0];
+                const mostCol = [...collection].sort((a, b) => (Number(b.quantity) || 0) - (Number(a.quantity) || 0))[0];
+                const priced = collection.filter(c => (Number(c.price_usd) || 0) > 0);
+                const leastVal = priced.length > 0
+                    ? [...priced].sort((a, b) => (Number(a.price_usd) || 0) - (Number(b.price_usd) || 0))[0]
+                    : collection[collection.length - 1];
+
+                renderHighlightCard(highlightMostValuable, '✨ Most Valuable Card', mostVal, 'text-emerald-400', `$${(Number(mostVal.price_usd) || 0).toFixed(2)}`);
+                renderHighlightCard(highlightMostCollected, 'Most Collected', mostCol, 'text-sky-400', `${mostCol.quantity}x`);
+                renderHighlightCard(highlightLeastValuable, 'Least Valuable Card', leastVal, 'text-rose-400', `$${(Number(leastVal.price_usd) || 0).toFixed(2)}`);
+
+                let moneyQty = 0, midQty = 0, bulkQty = 0;
+                let moneyVal = 0, midVal = 0, bulkVal = 0;
+                for (const c of collection) {
+                    const p = Number(c.price_usd) || 0;
+                    const q = Number(c.quantity) || 0;
+                    if (p >= 20) { moneyQty += q; moneyVal += p * q; }
+                    else if (p >= 1) { midQty += q; midVal += p * q; }
+                    else { bulkQty += q; bulkVal += p * q; }
+                }
+
+                renderDonutChart(chartQtySvg, chartQtyLegend, [
+                    { label: 'Money ($20+)', value: moneyQty, color: '#4ade80' },
+                    { label: 'Mid-Range ($1–19)', value: midQty, color: '#fb923c' },
+                    { label: 'Bulk (<$1)', value: bulkQty, color: '#38bdf8' }
+                ], v => v.toLocaleString());
+
+                renderDonutChart(chartValSvg, chartValLegend, [
+                    { label: 'Money ($20+)', value: moneyVal, color: '#4ade80' },
+                    { label: 'Mid-Range ($1–19)', value: midVal, color: '#fb923c' },
+                    { label: 'Bulk (<$1)', value: bulkVal, color: '#38bdf8' }
+                ], v => `$${Math.round(v).toLocaleString()}`);
+            } else {
+                highlightsSection.classList.add('hidden');
+            }
 
             if (filtered.length === 0) {
                 collectionGrid.innerHTML = '';
@@ -459,6 +525,7 @@
                     : card.finish === 'etched'
                         ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
                         : 'bg-slate-800 text-slate-300 border-slate-700';
+                const ebayUrl = `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`${card.name} ${card.set_code} ${card.finish === 'foil' ? 'foil' : ''} MTG`)}`;
 
                 return `
                     <article class="mtg-card bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
@@ -482,6 +549,7 @@
                                 <button type="button" data-action="dec" data-key="${escapeHtml(card.key)}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-white font-bold transition">−</button>
                                 <span class="text-sm font-bold text-white">${card.quantity}</span>
                                 <button type="button" data-action="inc" data-key="${escapeHtml(card.key)}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-emerald-900/70 text-white font-bold transition">+</button>
+                                <a href="${ebayUrl}" target="_blank" rel="noopener" title="Check / Sell on eBay" class="px-2 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-[10px] font-semibold transition">eBay</a>
                             </div>
                         </div>
                     </article>
@@ -499,6 +567,9 @@
         });
 
         filterInput.addEventListener('input', renderCollection);
+        setFilterSelect.addEventListener('change', renderCollection);
+        tierFilterSelect.addEventListener('change', renderCollection);
+        sortSelect.addEventListener('change', renderCollection);
 
         // --- Scryfall Search ---
 
