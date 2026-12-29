@@ -2,6 +2,77 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Handle /api/identify -> Vision AI card recognition via Gemini
+    if (url.pathname === "/api/identify" && request.method === "POST") {
+      try {
+        if (!env.GEMINI_API_KEY) {
+          return Response.json(
+            { error: "GEMINI_API_KEY secret is not configured in Cloudflare." },
+            { status: 500 }
+          );
+        }
+
+        const { image } = await request.json();
+        if (!image) {
+          return Response.json({ error: "Missing image data" }, { status: 400 });
+        }
+
+        // Strip data URL prefix if present (e.g., "data:image/jpeg;base64,")
+        const base64Data = image.includes(",") ? image.split(",")[1] : image;
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`;
+        const payload = {
+          contents: [
+            {
+              parts: [
+                {
+                  text:
+                    "Identify this Magic: The Gathering card from the photo. " +
+                    "Return strictly a JSON object with keys: " +
+                    "\"name\" (exact English card name), " +
+                    "\"set\" (3-5 letter set code if visible, else empty string), " +
+                    "\"collector_number\" (collector number if visible, else empty string). " +
+                    "Do not include markdown formatting or extra text."
+                },
+                {
+                  inlineData: {
+                    mimeType: "image/jpeg",
+                    data: base64Data
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: "application/json"
+          }
+        };
+
+        const aiRes = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!aiRes.ok) {
+          const errText = await aiRes.text();
+          return Response.json({ error: `Gemini API error: ${aiRes.status}`, details: errText }, { status: 502 });
+        }
+
+        const aiJson = await aiRes.json();
+        const rawText = aiJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const parsed = JSON.parse(rawText);
+
+        return Response.json({
+          name: parsed.name || "",
+          set: parsed.set || "",
+          collector_number: parsed.collector_number || ""
+        });
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
+
     // Handle /api/cards routes
     if (url.pathname === "/api/cards") {
       try {
