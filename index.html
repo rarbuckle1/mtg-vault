@@ -795,24 +795,38 @@
         }
 
         async function startCamera() {
+            ocrStatus.classList.remove('hidden');
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                ocrStatus.textContent = 'Camera API unavailable. Make sure you are on HTTPS.';
                 showToast('Camera API unavailable. Make sure you are on HTTPS.', 'error');
                 return;
             }
             try {
-                cameraStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                    audio: false
-                });
+                ocrStatus.textContent = 'Opening camera...';
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                        audio: false
+                    });
+                } catch (constraintErr) {
+                    // Fallback for mobile browsers that reject resolution constraints
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'environment' },
+                        audio: false
+                    });
+                }
                 cameraVideo.srcObject = cameraStream;
                 cameraVideo.classList.remove('hidden');
                 cameraGuide.classList.remove('hidden');
                 cameraPlaceholder.classList.add('hidden');
                 startCameraBtn.classList.add('hidden');
                 stopCameraBtn.classList.remove('hidden');
+                await cameraVideo.play();
                 scanCardBtn.disabled = false;
+                ocrStatus.textContent = 'Camera ready. Align the card name inside the amber box.';
             } catch (err) {
                 console.error('Camera error:', err);
+                ocrStatus.textContent = `Camera error: ${err.message || 'Check browser permissions.'}`;
                 showToast('Could not access camera. Check browser permissions.', 'error');
             }
         }
@@ -901,7 +915,11 @@
         }
 
         async function scanCardFrame() {
-            if (!cameraStream || cameraVideo.videoWidth === 0) return;
+            if (!cameraStream || cameraVideo.videoWidth === 0) {
+                ocrStatus.classList.remove('hidden');
+                ocrStatus.textContent = 'Camera is still warming up—wait a second and tap Snap & Read Card again.';
+                return;
+            }
 
             scanCardBtn.disabled = true;
             ocrStatus.classList.remove('hidden');
