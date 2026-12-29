@@ -60,6 +60,13 @@
 
             <!-- Action Buttons -->
             <div class="flex flex-wrap items-center gap-2">
+                <input id="importCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+                <button id="importCsvBtn" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12"></path>
+                    </svg>
+                    Import CSV
+                </button>
                 <button id="exportCsvBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-sm font-medium transition flex items-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path>
@@ -225,6 +232,8 @@
         const statTotalCards = document.getElementById('statTotalCards');
         const statUniqueCards = document.getElementById('statUniqueCards');
         const statTotalValue = document.getElementById('statTotalValue');
+        const importCsvBtn = document.getElementById('importCsvBtn');
+        const importCsvInput = document.getElementById('importCsvInput');
         const exportCsvBtn = document.getElementById('exportCsvBtn');
         const clearAllBtn = document.getElementById('clearAllBtn');
         const searchForm = document.getElementById('searchForm');
@@ -556,6 +565,180 @@
         });
 
         // --- CSV Export & Clear All ---
+
+        function parseCsvLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (inQuotes) {
+                    if (ch === '"' && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else if (ch === '"') {
+                        inQuotes = false;
+                    } else {
+                        current += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === ',') {
+                        result.push(current.trim());
+                        current = '';
+                    } else {
+                        current += ch;
+                    }
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function findHeaderIndex(headers, candidates) {
+            const lower = headers.map(h => h.toLowerCase().trim());
+            for (const c of candidates) {
+                const idx = lower.indexOf(c);
+                if (idx !== -1) return idx;
+            }
+            return -1;
+        }
+
+        async function fetchScryfallForImport(name, setCode, collectorNumber, scryfallId) {
+            if (scryfallId) {
+                const r = await fetch(`https://api.scryfall.com/cards/${encodeURIComponent(scryfallId)}`);
+                if (r.ok) return await r.json();
+            }
+            if (setCode && collectorNumber) {
+                const r = await fetch(`https://api.scryfall.com/cards/${encodeURIComponent(setCode.toLowerCase())}/${encodeURIComponent(collectorNumber)}`);
+                if (r.ok) return await r.json();
+            }
+            if (name) {
+                const r = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}`);
+                if (r.ok) return await r.json();
+            }
+            return null;
+        }
+
+        importCsvBtn.addEventListener('click', () => {
+            importCsvInput.value = '';
+            importCsvInput.click();
+        });
+
+        importCsvInput.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+
+            try {
+                const text = await file.text();
+                const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+                if (lines.length < 2) {
+                    showToast('CSV file looks empty.', 'error');
+                    return;
+                }
+
+                const headers = parseCsvLine(lines[0]);
+                const nameIdx = findHeaderIndex(headers, ['card', 'name', 'card name']);
+                const qtyRegularIdx = findHeaderIndex(headers, ['quantity (regular)', 'regular quantity', 'regular']);
+                const qtyFoilIdx = findHeaderIndex(headers, ['quantity (foil)', 'foil quantity']);
+                const countIdx = findHeaderIndex(headers, ['count', 'quantity', 'qty', 'total']);
+                const setIdx = findHeaderIndex(headers, ['edition', 'set code', 'set', 'set_code', 'expansion']);
+                const numIdx = findHeaderIndex(headers, ['collector number', 'collector_number', 'number', 'num']);
+                const foilIdx = findHeaderIndex(headers, ['foil', 'finish', 'printing']);
+                const idIdx = findHeaderIndex(headers, ['scryfall id', 'scryfall_id', 'scryfallid']);
+
+                if (nameIdx === -1 && idIdx === -1) {
+                    showToast('Could not find a Card Name or Scryfall ID column in this CSV.', 'error');
+                    return;
+                }
+
+                importCsvBtn.disabled = true;
+                let imported = 0;
+                let skipped = 0;
+
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = parseCsvLine(lines[i]);
+                    const name = nameIdx !== -1 ? (cols[nameIdx] || '') : '';
+                    const setCode = setIdx !== -1 ? (cols[setIdx] || '') : '';
+                    const collectorNumber = numIdx !== -1 ? (cols[numIdx] || '') : '';
+                    const scryfallId = idIdx !== -1 ? (cols[idIdx] || '') : '';
+
+                    // Build list of { finish, qty } entries for this row
+                    // Supports MTG Collection Builder's separate Regular/Foil columns
+                    const entries = [];
+                    if (qtyRegularIdx !== -1 || qtyFoilIdx !== -1) {
+                        const regQty = qtyRegularIdx !== -1 ? parseInt(cols[qtyRegularIdx], 10) : 0;
+                        const foilQty = qtyFoilIdx !== -1 ? parseInt(cols[qtyFoilIdx], 10) : 0;
+                        if (Number.isFinite(regQty) && regQty > 0) entries.push({ finish: 'nonfoil', qty: regQty });
+                        if (Number.isFinite(foilQty) && foilQty > 0) entries.push({ finish: 'foil', qty: foilQty });
+                    } else {
+                        const rawQty = countIdx !== -1 ? parseInt(cols[countIdx], 10) : 1;
+                        const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
+                        const rawFoil = foilIdx !== -1 ? String(cols[foilIdx] || '').toLowerCase() : '';
+                        let finish = 'nonfoil';
+                        if (rawFoil.includes('etch')) finish = 'etched';
+                        else if (rawFoil === 'foil' || rawFoil === 'true' || rawFoil === '1' || rawFoil === 'yes') finish = 'foil';
+                        entries.push({ finish, qty });
+                    }
+
+                    if ((!name && !scryfallId) || entries.length === 0) {
+                        skipped++;
+                        continue;
+                    }
+
+                    showToast(`Importing ${i} / ${lines.length - 1}: ${name || scryfallId}...`, 'info');
+                    const card = await fetchScryfallForImport(name, setCode, collectorNumber, scryfallId);
+                    if (!card) {
+                        skipped++;
+                        continue;
+                    }
+
+                    for (const { finish, qty } of entries) {
+                        const key = `${card.id}_${finish}`;
+                        const priceUsd = getCardPrice(card, finish);
+                        const existing = collection.find(item => item.key === key);
+                        let record;
+
+                        if (existing) {
+                            existing.quantity += qty;
+                            existing.price_usd = priceUsd;
+                            record = existing;
+                        } else {
+                            record = {
+                                key,
+                                scryfall_id: card.id,
+                                name: card.name,
+                                set_code: card.set.toUpperCase(),
+                                set_name: card.set_name,
+                                collector_number: card.collector_number,
+                                finish,
+                                quantity: qty,
+                                price_usd: priceUsd,
+                                image_url: getCardImage(card),
+                                added_at: new Date().toISOString()
+                            };
+                            collection.unshift(record);
+                        }
+
+                        await saveCardToDb(record);
+                    }
+
+                    imported++;
+                    // Polite delay for Scryfall API rate limit (~10 req/sec)
+                    await new Promise(r => setTimeout(r, 75));
+                }
+
+                saveCollection();
+                renderCollection();
+                showToast(`Imported ${imported} row${imported === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped)` : ''}!`, 'success');
+            } catch (err) {
+                console.error('CSV import failed:', err);
+                showToast('CSV import failed. Check console for details.', 'error');
+            } finally {
+                importCsvBtn.disabled = false;
+            }
+        });
 
         exportCsvBtn.addEventListener('click', () => {
             if (collection.length === 0) {
