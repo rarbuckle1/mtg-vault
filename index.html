@@ -687,19 +687,34 @@
             const sw = gRect.width * scaleX;
             const sh = gRect.height * scaleY;
 
-            canvasEl.width = Math.max(1, Math.round(sw * 1.5));
-            canvasEl.height = Math.max(1, Math.round(sh * 1.5));
-            const ctx = canvasEl.getContext('2d');
-            ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, canvasEl.width, canvasEl.height);
+            // Add white padding around the crop so Tesseract can find letter edges cleanly
+            const pad = 20;
+            const drawW = Math.max(1, Math.round(sw * 1.5));
+            const drawH = Math.max(1, Math.round(sh * 1.5));
+            canvasEl.width = drawW + pad * 2;
+            canvasEl.height = drawH + pad * 2;
 
-            const imgData = ctx.getImageData(0, 0, canvasEl.width, canvasEl.height);
+            const ctx = canvasEl.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+            ctx.drawImage(videoEl, sx, sy, sw, sh, pad, pad, drawW, drawH);
+
+            // Adaptive grayscale contrast stretch (avoids breaking thin serif letters)
+            const imgData = ctx.getImageData(pad, pad, drawW, drawH);
             const d = imgData.data;
+            let min = 255, max = 0;
             for (let i = 0; i < d.length; i += 4) {
                 const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                const val = gray > 135 ? 255 : (gray < 95 ? 0 : (gray - 95) * (255 / 40));
-                d[i] = d[i + 1] = d[i + 2] = val;
+                if (gray < min) min = gray;
+                if (gray > max) max = gray;
             }
-            ctx.putImageData(imgData, 0, 0);
+            const range = Math.max(1, max - min);
+            for (let i = 0; i < d.length; i += 4) {
+                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                const stretched = ((gray - min) / range) * 255;
+                d[i] = d[i + 1] = d[i + 2] = stretched;
+            }
+            ctx.putImageData(imgData, pad, pad);
         }
 
         async function scanCardFrame() {
@@ -715,13 +730,13 @@
                 capturePreviewLabel.classList.remove('hidden');
 
                 const { data: { text } } = await Tesseract.recognize(captureCanvas, 'eng', {
-                    tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
+                    tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK,
                     tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',- "
                 });
 
                 const cleaned = cleanOcrText(text);
-                if (!cleaned || cleaned.length < 2) {
-                    ocrStatus.textContent = 'Could not read a clear card name. Hold steady and avoid glare.';
+                if (!cleaned || cleaned.length < 3) {
+                    ocrStatus.textContent = 'Could not read a clear card name. Hold steady and fill the amber box with the card title.';
                     scanCardBtn.disabled = false;
                     return;
                 }
@@ -729,6 +744,14 @@
                 ocrStatus.textContent = `Detected: "${cleaned}" — searching Scryfall...`;
                 searchInput.value = cleaned;
                 switchTab('search');
+
+                // Try Scryfall's fuzzy name lookup first to tolerate minor OCR typos
+                const fuzzyRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleaned)}`);
+                if (fuzzyRes.ok) {
+                    const card = await fuzzyRes.json();
+                    searchInput.value = card.name;
+                }
+
                 searchForm.dispatchEvent(new Event('submit', { cancelable: true }));
             } catch (err) {
                 console.error('OCR error:', err);
