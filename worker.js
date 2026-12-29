@@ -20,7 +20,7 @@ export default {
         // Strip data URL prefix if present (e.g., "data:image/jpeg;base64,")
         const base64Data = image.includes(",") ? image.split(",")[1] : image;
 
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`;
+        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
         const payload = {
           contents: [
             {
@@ -50,13 +50,24 @@ export default {
 
         const aiRes = await fetch(apiUrl, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
+          },
           body: JSON.stringify(payload)
         });
 
         if (!aiRes.ok) {
           const errText = await aiRes.text();
-          return Response.json({ error: `Gemini API error: ${aiRes.status}`, details: errText }, { status: 502 });
+          let shortDetail = errText;
+          try {
+            const parsedErr = JSON.parse(errText);
+            shortDetail = parsedErr?.error?.message || errText;
+          } catch {}
+          return Response.json(
+            { error: `Gemini ${aiRes.status}: ${shortDetail}` },
+            { status: 502 }
+          );
         }
 
         const aiJson = await aiRes.json();
