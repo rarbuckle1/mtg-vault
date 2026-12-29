@@ -2,7 +2,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Handle /api/identify -> Vision AI card recognition via Gemini
+    // Handle /api/identify -> Vision AI card recognition via Gemini (with auto-fallback on 503/429)
     if (url.pathname === "/api/identify" && request.method === "POST") {
       try {
         if (!env.GEMINI_API_KEY) {
@@ -20,7 +20,6 @@ export default {
         // Strip data URL prefix if present (e.g., "data:image/jpeg;base64,")
         const base64Data = image.includes(",") ? image.split(",")[1] : image;
 
-        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
         const payload = {
           contents: [
             {
@@ -48,37 +47,59 @@ export default {
           }
         };
 
-        const aiRes = await fetch(apiUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": env.GEMINI_API_KEY
-          },
-          body: JSON.stringify(payload)
-        });
+        // Try multiple Gemini models in order if one hits a temporary 503/429 spike
+        const models = [
+          "gemini-3.5-flash-lite",
+          "gemini-3.5-flash",
+          "gemini-3.0-flash"
+        ];
 
-        if (!aiRes.ok) {
+        let lastStatus = 502;
+        let lastDetail = "No model responded.";
+
+        for (const model of models) {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+          const aiRes = await fetch(apiUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": env.GEMINI_API_KEY
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (aiRes.ok) {
+            const aiJson = await aiRes.json();
+            const rawText = aiJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+            const parsed = JSON.parse(rawText);
+
+            return Response.json({
+              name: parsed.name || "",
+              set: parsed.set || "",
+              collector_number: parsed.collector_number || "",
+              model_used: model
+            });
+          }
+
+          lastStatus = aiRes.status;
           const errText = await aiRes.text();
-          let shortDetail = errText;
           try {
             const parsedErr = JSON.parse(errText);
-            shortDetail = parsedErr?.error?.message || errText;
-          } catch {}
-          return Response.json(
-            { error: `Gemini ${aiRes.status}: ${shortDetail}` },
-            { status: 502 }
-          );
+            lastDetail = parsedErr?.error?.message || errText;
+          } catch {
+            lastDetail = errText;
+          }
+
+          // Only stop early on auth/key errors; keep trying fallback models on 404, 429, 503
+          if (aiRes.status === 401 || aiRes.status === 403) {
+            break;
+          }
         }
 
-        const aiJson = await aiRes.json();
-        const rawText = aiJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-        const parsed = JSON.parse(rawText);
-
-        return Response.json({
-          name: parsed.name || "",
-          set: parsed.set || "",
-          collector_number: parsed.collector_number || ""
-        });
+        return Response.json(
+          { error: `Gemini ${lastStatus}: ${lastDetail}` },
+          { status: 502 }
+        );
       } catch (err) {
         return Response.json({ error: err.message }, { status: 500 });
       }
