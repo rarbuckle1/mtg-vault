@@ -816,6 +816,80 @@
         if (viewStoreLink && SELLER_ID !== 'default') {
             viewStoreLink.href = `/store.html?seller=${encodeURIComponent(SELLER_ID)}`;
         }
+        // --- Scryfall Search Handler ---
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = searchInput.value.trim();
+            if (!query) return;
+
+            searchBtn.disabled = true;
+            searchBtn.textContent = 'Searching...';
+            searchStatus.classList.remove('hidden');
+            searchStatus.textContent = `Searching Scryfall for "${query}"...`;
+            searchResults.innerHTML = '';
+
+            try {
+                const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints`);
+                if (!res.ok) {
+                    searchStatus.textContent = res.status === 404
+                        ? `No cards found for "${query}". Try a different name or set code.`
+                        : `Scryfall error (HTTP ${res.status}).`;
+                    return;
+                }
+                const data = await res.json();
+                const cards = (data.data || []).slice(0, 12);
+                searchStatus.textContent = `Showing ${cards.length} result${cards.length === 1 ? '' : 's'}:`;
+
+                searchResults.innerHTML = cards.map((card, idx) => {
+                    const img = getCardImage(card);
+                    const nonfoilPrice = getCardPrice(card, 'nonfoil');
+                    const foilPrice = getCardPrice(card, 'foil');
+                    return `
+                        <article class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+                            <img src="${escapeHtml(img)}" alt="${escapeHtml(card.name)}" class="w-full h-auto object-cover" />
+                            <div class="p-3 flex flex-col gap-2 flex-1">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-white truncate" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
+                                    <p class="text-xs text-slate-400 truncate">${escapeHtml(card.set.toUpperCase())} #${escapeHtml(card.collector_number)}</p>
+                                </div>
+                                <div class="mt-auto flex flex-col gap-1.5">
+                                    <button type="button" data-add-idx="${idx}" data-finish="nonfoil" class="w-full py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-xs font-semibold transition">
+                                        + Nonfoil ($${nonfoilPrice.toFixed(2)})
+                                    </button>
+                                    <button type="button" data-add-idx="${idx}" data-finish="foil" class="w-full py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 text-xs font-semibold transition">
+                                        + Foil ($${foilPrice.toFixed(2)})
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+
+                // Store results for click delegation
+                window._lastSearchResults = cards;
+            } catch (err) {
+                searchStatus.textContent = `Search failed: ${err.message}`;
+            } finally {
+                searchBtn.disabled = false;
+                searchBtn.textContent = 'Search Scryfall';
+            }
+        });
+
+        // Handle "+ Nonfoil" / "+ Foil" button clicks
+        searchResults.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-add-idx]');
+            if (!btn || !window._lastSearchResults) return;
+            const idx = parseInt(btn.getAttribute('data-add-idx'), 10);
+            const finish = btn.getAttribute('data-finish') || 'nonfoil';
+            const card = window._lastSearchResults[idx];
+            if (card) addCardToCollection(card, finish);
+        });
+
+        // Collection filter & sort listeners
+        filterInput.addEventListener('input', renderCollection);
+        setFilterSelect.addEventListener('change', renderCollection);
+        tierFilterSelect.addEventListener('change', renderCollection);
+        sortSelect.addEventListener('change', renderCollection);
         renderCollection();
         syncFromDatabase();
     </script>
