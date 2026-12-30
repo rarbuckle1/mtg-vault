@@ -1,15 +1,10 @@
 {
-  "name": "frosty-band",
-  "main": "worker.js",
-  "compatibility_date": "2024-12-01",
-  "assets": {
-    "directory": ".",
-    "binding": "ASSETS"
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_id": "55254416-8d29-4605-af1d-5fa0ec6ed445"
-    }
-  ]
+"name": "frosty-band",
+"main": "worker.js",
+"compatibility_date": "2024-12-01",
+"assets": {
+"directory": ".",
+"binding": "ASSETS",
+"run_worker_first": true
+}
 }
