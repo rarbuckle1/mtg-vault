@@ -38,6 +38,23 @@ async function verifyToken(token, secret) {
   }
 }
 
+async function verifyStripeSignature(rawBody, sigHeader, secret) {
+  if (!sigHeader || !secret) return false;
+  const parts = Object.fromEntries(sigHeader.split(",").map(p => p.split("=")));
+  if (!parts.t || !parts.v1) return false;
+  const payload = `${parts.t}.${rawBody}`;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  const computed = [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("");
+  return computed === parts.v1;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -202,6 +219,100 @@ export default {
       }
     }
 
+    // Handle /api/checkout -> create a Stripe Checkout Session using live D1 prices & stock
+    if (url.pathname === "/api/checkout" && request.method === "POST") {
+      try {
+        if (!env.STRIPE_SECRET_KEY) {
+          return Response.json({ error: "STRIPE_SECRET_KEY is not configured in Cloudflare." }, { status: 500 });
+        }
+        const { seller, items } = await request.json();
+        const sellerId = String(seller || "default").trim().toLowerCase();
+        if (!Array.isArray(items) || items.length === 0) {
+          return Response.json({ error: "Cart is empty." }, { status: 400 });
+        }
+
+        const params = new URLSearchParams();
+        params.append("mode", "payment");
+        params.append("success_url", `${url.origin}/store.html?seller=${encodeURIComponent(sellerId)}&status=success`);
+        params.append("cancel_url", `${url.origin}/store.html?seller=${encodeURIComponent(sellerId)}&status=cancel`);
+        params.append("shipping_address_collection[allowed_countries][0]", "US");
+
+        const soldSummary = [];
+        for (let i = 0; i < items.length; i++) {
+          const reqItem = items[i];
+          const qty = Math.max(1, parseInt(reqItem.qty, 10) || 1);
+          const row = await env.DB.prepare(
+            "SELECT key, name, set_code, finish, quantity, price_usd, sale_price FROM collection WHERE owner_id = ? AND key = ? AND for_sale = 1"
+          ).bind(sellerId, reqItem.key).first();
+
+          if (!row || row.quantity < qty) {
+            return Response.json({ error: `Insufficient stock for ${reqItem.key}` }, { status: 409 });
+          }
+
+          const unitPrice = row.sale_price !== null && row.sale_price !== undefined ? Number(row.sale_price) : Number(row.price_usd);
+          const unitAmountCents = Math.max(50, Math.round((Number.isFinite(unitPrice) ? unitPrice : 0.5) * 100));
+
+          params.append(`line_items[${i}][price_data][currency]`, "usd");
+          params.append(`line_items[${i}][price_data][product_data][name]`, `${row.name} (${row.set_code} - ${row.finish})`);
+          params.append(`line_items[${i}][price_data][unit_amount]`, String(unitAmountCents));
+          params.append(`line_items[${i}][quantity]`, String(qty));
+          soldSummary.push({ key: row.key, qty });
+        }
+
+        params.append("metadata[seller_id]", sellerId);
+        params.append("metadata[items]", JSON.stringify(soldSummary));
+
+        const stripeRes = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${env.STRIPE_SECRET_KEY}`,
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          body: params.toString()
+        });
+        const stripeData = await stripeRes.json();
+        if (!stripeRes.ok) {
+          return Response.json({ error: stripeData?.error?.message || "Stripe error" }, { status: stripeRes.status });
+        }
+
+        return Response.json({ url: stripeData.url });
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
+
+    // Handle /api/stripe-webhook -> automatically subtract sold cards from D1 after payment
+    if (url.pathname === "/api/stripe-webhook" && request.method === "POST") {
+      try {
+        const rawBody = await request.text();
+        const sigHeader = request.headers.get("stripe-signature");
+        const valid = await verifyStripeSignature(rawBody, sigHeader, env.STRIPE_WEBHOOK_SECRET);
+        if (!valid) {
+          return Response.json({ error: "Invalid Stripe signature" }, { status: 400 });
+        }
+
+        const event = JSON.parse(rawBody);
+        if (event.type === "checkout.session.completed") {
+          const session = event.data?.object || {};
+          const sellerId = session.metadata?.seller_id || "default";
+          const items = JSON.parse(session.metadata?.items || "[]");
+
+          for (const item of items) {
+            await env.DB.prepare(
+              "UPDATE collection SET quantity = MAX(0, quantity - ?) WHERE owner_id = ? AND key = ?"
+            ).bind(item.qty, sellerId, item.key).run();
+            await env.DB.prepare(
+              "DELETE FROM collection WHERE owner_id = ? AND key = ? AND quantity <= 0"
+            ).bind(sellerId, item.key).run();
+          }
+        }
+
+        return Response.json({ received: true });
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
+
     // Handle /api/cards routes
     if (url.pathname === "/api/cards") {
       try {
@@ -290,7 +401,13 @@ export default {
       }
     }
 
-    // For everything else (like /index.html and /store.html), serve static assets
+    // Explicitly serve store.html for /store or /store.html so it never falls back to index.html
+    if (url.pathname === "/store" || url.pathname === "/store.html") {
+      const storeUrl = new URL("/store.html", url.origin);
+      return env.ASSETS.fetch(new Request(storeUrl.toString(), request));
+    }
+
+    // For everything else (like /index.html), serve static assets
     return env.ASSETS.fetch(request);
   }
 };
