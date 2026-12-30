@@ -60,6 +60,12 @@
 
             <!-- Action Buttons -->
             <div class="flex flex-wrap items-center gap-2">
+                <a href="/store.html" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    View Store
+                </a>
                 <a id="ebayStoreLink" href="https://www.ebay.com" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-medium transition flex items-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
@@ -662,6 +668,7 @@
                             <span class="absolute top-4 right-4 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${finishBadge}">
                                 ${escapeHtml(card.finish)}
                             </span>
+                            ${card.for_sale ? `<span class="absolute top-4 left-4 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-emerald-500 text-slate-950 shadow">Listed</span>` : ''}
                         </div>
                         <div class="p-3.5 flex flex-col gap-2 flex-1">
                             <div>
@@ -672,7 +679,7 @@
                                 <button type="button" data-action="dec" data-key="${escapeHtml(card.key)}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-white font-bold transition">−</button>
                                 <span class="text-sm font-bold text-white">${card.quantity}</span>
                                 <button type="button" data-action="inc" data-key="${escapeHtml(card.key)}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-emerald-900/70 text-white font-bold transition">+</button>
-                                <a href="${ebayUrl}" target="_blank" rel="noopener" title="Check / Sell on eBay" class="px-2 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-[10px] font-semibold transition">eBay</a>
+                                <button type="button" data-action="toggle-sale" data-key="${escapeHtml(card.key)}" class="px-2 py-1.5 rounded-lg text-[10px] font-semibold transition ${card.for_sale ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}">${card.for_sale ? 'Unlist' : 'Sell'}</button>
                             </div>
                         </div>
                     </article>
@@ -680,549 +687,30 @@
             }).join('');
         }
 
-        // Handle +/- buttons inside the collection grid
+        // Handle +/- and Sell buttons inside the collection grid
         collectionGrid.addEventListener('click', (e) => {
             const btn = e.target.closest('button[data-action]');
             if (!btn) return;
             const key = btn.getAttribute('data-key');
             const action = btn.getAttribute('data-action');
-            updateQuantity(key, action === 'inc' ? 1 : -1);
-        });
-
-        filterInput.addEventListener('input', renderCollection);
-        setFilterSelect.addEventListener('change', renderCollection);
-        tierFilterSelect.addEventListener('change', renderCollection);
-        sortSelect.addEventListener('change', renderCollection);
-
-        // --- Scryfall Search ---
-
-        searchForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const query = searchInput.value.trim();
-            if (!query) return;
-
-            searchBtn.disabled = true;
-            searchStatus.classList.remove('hidden');
-            searchStatus.textContent = `Searching Scryfall for "${query}"...`;
-            searchResults.innerHTML = '';
-
-            try {
-                const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints`);
-                if (!res.ok) {
-                    if (res.status === 404) {
-                        searchStatus.textContent = `No cards found for "${query}". Try a shorter or different name.`;
-                        return;
-                    }
-                    throw new Error(`Scryfall error ${res.status}`);
+            if (action === 'toggle-sale') {
+                const idx = collection.findIndex(item => item.key === key);
+                if (idx === -1) return;
+                collection[idx].for_sale = collection[idx].for_sale ? 0 : 1;
+                if (collection[idx].for_sale && !collection[idx].sale_price) {
+                    collection[idx].sale_price = Number(collection[idx].price_usd) || 0;
                 }
-                const data = await res.json();
-                const cards = (data.data || []).slice(0, 12);
-                searchStatus.textContent = `Showing ${cards.length} result${cards.length === 1 ? '' : 's'} for "${query}":`;
-
-                searchResults.innerHTML = cards.map((card, i) => `
-                    <article class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-                        <div class="p-2 bg-slate-950">
-                            <img
-                                src="${escapeHtml(getCardImage(card))}"
-                                alt="${escapeHtml(card.name)}"
-                                onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';"
-                                class="w-full h-auto rounded-xl"
-                            />
-                        </div>
-                        <div class="p-3 flex flex-col gap-2 flex-1">
-                            <div>
-                                <h3 class="font-semibold text-sm text-white truncate">${escapeHtml(card.name)}</h3>
-                                <p class="text-xs text-slate-400 truncate">${escapeHtml(card.set_name)} (${escapeHtml(card.set.toUpperCase())} #${escapeHtml(card.collector_number)})</p>
-                            </div>
-                            <div class="mt-auto pt-2 flex flex-wrap gap-1.5">
-                                <button type="button" data-idx="${i}" data-finish="nonfoil" class="flex-1 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-xs font-semibold transition">Nonfoil</button>
-                                <button type="button" data-idx="${i}" data-finish="foil" class="flex-1 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-xs font-semibold transition">Foil</button>
-                                <button type="button" data-idx="${i}" data-finish="etched" class="flex-1 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-purple-500 hover:text-white text-xs font-semibold transition">Etched</button>
-                            </div>
-                        </div>
-                    </article>
-                `).join('');
-
-                searchResults.onclick = (evt) => {
-                    const btn = evt.target.closest('button[data-idx]');
-                    if (!btn) return;
-                    const card = cards[Number(btn.getAttribute('data-idx'))];
-                    const finish = btn.getAttribute('data-finish');
-                    if (card) addCardToCollection(card, finish);
-                };
-            } catch (err) {
-                console.error('Scryfall search failed:', err);
-                searchStatus.textContent = 'Could not reach Scryfall API. Please try again.';
-            } finally {
-                searchBtn.disabled = false;
-            }
-        });
-
-        // --- CSV Export & Clear All ---
-
-        function parseCsvLine(line) {
-            const result = [];
-            let current = '';
-            let inQuotes = false;
-            for (let i = 0; i < line.length; i++) {
-                const ch = line[i];
-                if (inQuotes) {
-                    if (ch === '"' && line[i + 1] === '"') {
-                        current += '"';
-                        i++;
-                    } else if (ch === '"') {
-                        inQuotes = false;
-                    } else {
-                        current += ch;
-                    }
-                } else {
-                    if (ch === '"') {
-                        inQuotes = true;
-                    } else if (ch === ',') {
-                        result.push(current.trim());
-                        current = '';
-                    } else {
-                        current += ch;
-                    }
-                }
-            }
-            result.push(current.trim());
-            return result;
-        }
-
-        function findHeaderIndex(headers, candidates) {
-            const lower = headers.map(h => h.toLowerCase().trim());
-            for (const c of candidates) {
-                const idx = lower.indexOf(c);
-                if (idx !== -1) return idx;
-            }
-            return -1;
-        }
-
-        async function fetchScryfallForImport(name, setCode, collectorNumber, scryfallId) {
-            if (scryfallId) {
-                const r = await fetch(`https://api.scryfall.com/cards/${encodeURIComponent(scryfallId)}`);
-                if (r.ok) return await r.json();
-            }
-            if (setCode && collectorNumber) {
-                const r = await fetch(`https://api.scryfall.com/cards/${encodeURIComponent(setCode.toLowerCase())}/${encodeURIComponent(collectorNumber)}`);
-                if (r.ok) return await r.json();
-            }
-            if (name) {
-                const r = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}`);
-                if (r.ok) return await r.json();
-            }
-            return null;
-        }
-
-        importCsvBtn.addEventListener('click', () => {
-            importCsvInput.value = '';
-            importCsvInput.click();
-        });
-
-        importCsvInput.addEventListener('change', async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-
-            try {
-                const text = await file.text();
-                const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-                if (lines.length < 2) {
-                    showToast('CSV file looks empty.', 'error');
-                    return;
-                }
-
-                const headers = parseCsvLine(lines[0]);
-                const nameIdx = findHeaderIndex(headers, ['card', 'name', 'card name']);
-                const qtyRegularIdx = findHeaderIndex(headers, ['quantity (regular)', 'regular quantity', 'regular']);
-                const qtyFoilIdx = findHeaderIndex(headers, ['quantity (foil)', 'foil quantity']);
-                const countIdx = findHeaderIndex(headers, ['count', 'quantity', 'qty', 'total']);
-                const setIdx = findHeaderIndex(headers, ['edition', 'set code', 'set', 'set_code', 'expansion']);
-                const numIdx = findHeaderIndex(headers, ['collector number', 'collector_number', 'number', 'num']);
-                const foilIdx = findHeaderIndex(headers, ['foil', 'finish', 'printing']);
-                const idIdx = findHeaderIndex(headers, ['scryfall id', 'scryfall_id', 'scryfallid']);
-
-                if (nameIdx === -1 && idIdx === -1) {
-                    showToast('Could not find a Card Name or Scryfall ID column in this CSV.', 'error');
-                    return;
-                }
-
-                importCsvBtn.disabled = true;
-                let imported = 0;
-                let skipped = 0;
-
-                for (let i = 1; i < lines.length; i++) {
-                    const cols = parseCsvLine(lines[i]);
-                    const name = nameIdx !== -1 ? (cols[nameIdx] || '') : '';
-                    const setCode = setIdx !== -1 ? (cols[setIdx] || '') : '';
-                    const collectorNumber = numIdx !== -1 ? (cols[numIdx] || '') : '';
-                    const scryfallId = idIdx !== -1 ? (cols[idIdx] || '') : '';
-
-                    // Build list of { finish, qty } entries for this row
-                    // Supports MTG Collection Builder's separate Regular/Foil columns
-                    const entries = [];
-                    if (qtyRegularIdx !== -1 || qtyFoilIdx !== -1) {
-                        const regQty = qtyRegularIdx !== -1 ? parseInt(cols[qtyRegularIdx], 10) : 0;
-                        const foilQty = qtyFoilIdx !== -1 ? parseInt(cols[qtyFoilIdx], 10) : 0;
-                        if (Number.isFinite(regQty) && regQty > 0) entries.push({ finish: 'nonfoil', qty: regQty });
-                        if (Number.isFinite(foilQty) && foilQty > 0) entries.push({ finish: 'foil', qty: foilQty });
-                    } else {
-                        const rawQty = countIdx !== -1 ? parseInt(cols[countIdx], 10) : 1;
-                        const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
-                        const rawFoil = foilIdx !== -1 ? String(cols[foilIdx] || '').toLowerCase() : '';
-                        let finish = 'nonfoil';
-                        if (rawFoil.includes('etch')) finish = 'etched';
-                        else if (rawFoil === 'foil' || rawFoil === 'true' || rawFoil === '1' || rawFoil === 'yes') finish = 'foil';
-                        entries.push({ finish, qty });
-                    }
-
-                    if ((!name && !scryfallId) || entries.length === 0) {
-                        skipped++;
-                        continue;
-                    }
-
-                    showToast(`Importing ${i} / ${lines.length - 1}: ${name || scryfallId}...`, 'info');
-                    const card = await fetchScryfallForImport(name, setCode, collectorNumber, scryfallId);
-                    if (!card) {
-                        skipped++;
-                        continue;
-                    }
-
-                    for (const { finish, qty } of entries) {
-                        const key = `${card.id}_${finish}`;
-                        const priceUsd = getCardPrice(card, finish);
-                        const existing = collection.find(item => item.key === key);
-                        let record;
-
-                        if (existing) {
-                            existing.quantity += qty;
-                            existing.price_usd = priceUsd;
-                            record = existing;
-                        } else {
-                            record = {
-                                key,
-                                scryfall_id: card.id,
-                                name: card.name,
-                                set_code: card.set.toUpperCase(),
-                                set_name: card.set_name,
-                                collector_number: card.collector_number,
-                                finish,
-                                quantity: qty,
-                                price_usd: priceUsd,
-                                image_url: getCardImage(card),
-                                added_at: new Date().toISOString()
-                            };
-                            collection.unshift(record);
-                        }
-
-                        await saveCardToDb(record);
-                    }
-
-                    imported++;
-                    // Polite delay for Scryfall API rate limit (~10 req/sec)
-                    await new Promise(r => setTimeout(r, 75));
-                }
-
                 saveCollection();
                 renderCollection();
-                showToast(`Imported ${imported} row${imported === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped)` : ''}!`, 'success');
-            } catch (err) {
-                console.error('CSV import failed:', err);
-                showToast('CSV import failed. Check console for details.', 'error');
-            } finally {
-                importCsvBtn.disabled = false;
-            }
-        });
-
-        exportCsvBtn.addEventListener('click', () => {
-            if (collection.length === 0) {
-                showToast('Add at least one card before exporting.', 'info');
+                saveCardToDb(collection[idx]);
+                showToast(
+                    collection[idx].for_sale
+                        ? `Listed ${collection[idx].name} in your Store!`
+                        : `Removed ${collection[idx].name} from Store.`,
+                    collection[idx].for_sale ? 'success' : 'info'
+                );
                 return;
             }
-            const headers = ['Count', 'Name', 'Edition', 'Collector Number', 'Foil', 'Price USD', 'Scryfall ID'];
-            const rows = collection.map(c => [
-                c.quantity,
-                `"${String(c.name).replace(/"/g, '""')}"`,
-                c.set_code,
-                c.collector_number,
-                c.finish,
-                (Number(c.price_usd) || 0).toFixed(2),
-                c.scryfall_id
-            ].join(','));
-
-            const csv = [headers.join(','), ...rows].join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `mtg-collection-${new Date().toISOString().slice(0, 10)}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('Exported collection CSV!', 'success');
+            updateQuantity(key, action === 'inc' ? 1 : -1);
         });
-
-        clearAllBtn.addEventListener('click', () => {
-            if (collection.length === 0) return;
-            collection = [];
-            saveCollection();
-            renderCollection();
-            deleteFromDb(null, true);
-            showToast('Cleared collection.', 'info');
-        });
-
-        // --- Tab Switching & Camera Scanner ---
-
-        function switchTab(tab) {
-            if (tab === 'search') {
-                searchPanel.classList.remove('hidden');
-                scannerPanel.classList.add('hidden');
-                tabSearchBtn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition bg-amber-500 text-slate-950 shadow';
-                tabScannerBtn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800';
-            } else {
-                searchPanel.classList.add('hidden');
-                scannerPanel.classList.remove('hidden');
-                tabScannerBtn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition bg-amber-500 text-slate-950 shadow';
-                tabSearchBtn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800';
-            }
-        }
-
-        async function startCamera() {
-            ocrStatus.classList.remove('hidden');
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                ocrStatus.textContent = 'Camera API unavailable. Make sure you are on HTTPS.';
-                showToast('Camera API unavailable. Make sure you are on HTTPS.', 'error');
-                return;
-            }
-            try {
-                ocrStatus.textContent = 'Opening camera...';
-                try {
-                    cameraStream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                        audio: false
-                    });
-                } catch (constraintErr) {
-                    // Fallback for mobile browsers that reject resolution constraints
-                    cameraStream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: 'environment' },
-                        audio: false
-                    });
-                }
-                cameraVideo.srcObject = cameraStream;
-                cameraVideo.classList.remove('hidden');
-                cameraGuide.classList.remove('hidden');
-                cameraPlaceholder.classList.add('hidden');
-                startCameraBtn.classList.add('hidden');
-                stopCameraBtn.classList.remove('hidden');
-                await cameraVideo.play();
-                scanCardBtn.disabled = false;
-                ocrStatus.textContent = 'Camera ready. Align the card name inside the amber box.';
-            } catch (err) {
-                console.error('Camera error:', err);
-                ocrStatus.textContent = `Camera error: ${err.message || 'Check browser permissions.'}`;
-                showToast('Could not access camera. Check browser permissions.', 'error');
-            }
-        }
-
-        function stopCamera() {
-            if (cameraStream) {
-                cameraStream.getTracks().forEach(track => track.stop());
-                cameraStream = null;
-            }
-            cameraVideo.classList.add('hidden');
-            cameraGuide.classList.add('hidden');
-            cameraPlaceholder.classList.remove('hidden');
-            startCameraBtn.classList.remove('hidden');
-            stopCameraBtn.classList.add('hidden');
-            scanCardBtn.disabled = true;
-        }
-
-        function cleanOcrText(raw) {
-            return raw
-                .replace(/[^a-zA-Z0-9\s',\-]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim()
-                .replace(/^(?:[a-zA-Z0-9]\s+)+/, '')
-                .replace(/(?:\s+[a-zA-Z0-9])+$/, '')
-                .trim();
-        }
-
-        function preprocessToCanvas(videoEl, guideEl, canvasEl) {
-            const vRect = videoEl.getBoundingClientRect();
-            const gRect = guideEl.getBoundingClientRect();
-            const vw = videoEl.videoWidth;
-            const vh = videoEl.videoHeight;
-
-            const videoAspect = vw / vh;
-            const viewAspect = vRect.width / vRect.height;
-            let renderW, renderH, offsetX, offsetY;
-
-            if (videoAspect > viewAspect) {
-                renderH = vRect.height;
-                renderW = renderH * videoAspect;
-                offsetX = (renderW - vRect.width) / 2;
-                offsetY = 0;
-            } else {
-                renderW = vRect.width;
-                renderH = renderW / videoAspect;
-                offsetX = 0;
-                offsetY = (renderH - vRect.height) / 2;
-            }
-
-            const scaleX = vw / renderW;
-            const scaleY = vh / renderH;
-
-            const sx = (gRect.left - vRect.left + offsetX) * scaleX;
-            const sy = (gRect.top - vRect.top + offsetY) * scaleY;
-            const sw = gRect.width * scaleX;
-            const sh = gRect.height * scaleY;
-
-            // Add white padding around the crop so Tesseract can find letter edges cleanly
-            const pad = 20;
-            const drawW = Math.max(1, Math.round(sw * 1.5));
-            const drawH = Math.max(1, Math.round(sh * 1.5));
-            canvasEl.width = drawW + pad * 2;
-            canvasEl.height = drawH + pad * 2;
-
-            const ctx = canvasEl.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
-            ctx.drawImage(videoEl, sx, sy, sw, sh, pad, pad, drawW, drawH);
-
-            // Adaptive grayscale contrast stretch (avoids breaking thin serif letters)
-            const imgData = ctx.getImageData(pad, pad, drawW, drawH);
-            const d = imgData.data;
-            let min = 255, max = 0;
-            for (let i = 0; i < d.length; i += 4) {
-                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                if (gray < min) min = gray;
-                if (gray > max) max = gray;
-            }
-            const range = Math.max(1, max - min);
-            for (let i = 0; i < d.length; i += 4) {
-                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                const stretched = ((gray - min) / range) * 255;
-                d[i] = d[i + 1] = d[i + 2] = stretched;
-            }
-            ctx.putImageData(imgData, pad, pad);
-        }
-
-        async function scanCardFrame() {
-            if (!cameraStream || cameraVideo.videoWidth === 0) {
-                ocrStatus.classList.remove('hidden');
-                ocrStatus.textContent = 'Camera is still warming up—wait a second and tap Snap & Read Card again.';
-                return;
-            }
-
-            scanCardBtn.disabled = true;
-            ocrStatus.classList.remove('hidden');
-            ocrStatus.textContent = 'Identifying card with AI Vision...';
-
-            try {
-                // Capture the full video frame resized cleanly for Vision AI
-                const maxW = 768;
-                const scale = Math.min(1, maxW / cameraVideo.videoWidth);
-                captureCanvas.width = Math.round(cameraVideo.videoWidth * scale);
-                captureCanvas.height = Math.round(cameraVideo.videoHeight * scale);
-                const ctx = captureCanvas.getContext('2d');
-                ctx.drawImage(cameraVideo, 0, 0, captureCanvas.width, captureCanvas.height);
-
-                captureCanvas.classList.remove('hidden');
-                capturePreviewLabel.classList.remove('hidden');
-                capturePreviewLabel.textContent = 'Captured Snapshot Sent to Scanner';
-
-                const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.8);
-
-                // Try Vision AI endpoint first (/api/identify)
-                let aiFallbackReason = '';
-                const aiRes = await fetch('/api/identify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ image: dataUrl })
-                });
-
-                if (aiRes.ok) {
-                    const result = await aiRes.json();
-                    const detectedName = (result.name || '').trim();
-                    const detectedSet = (result.set || '').trim();
-                    const detectedNum = (result.collector_number || '').trim();
-
-                    if (detectedName) {
-                        const label = detectedSet && detectedNum
-                            ? `${detectedName} (${detectedSet.toUpperCase()} #${detectedNum})`
-                            : detectedName;
-                        ocrStatus.textContent = `Identified: "${label}" — searching Scryfall...`;
-                        // Always search by the exact card name so a misread 3-letter set code
-                        // (e.g., TRK misread as SLD) doesn't return the wrong card.
-                        searchInput.value = `!"${detectedName}"`;
-                        switchTab('search');
-                        searchForm.dispatchEvent(new Event('submit', { cancelable: true }));
-                        return;
-                    }
-                } else {
-                    try {
-                        const errJson = await aiRes.json();
-                        aiFallbackReason = errJson.error || `HTTP ${aiRes.status}`;
-                    } catch {
-                        aiFallbackReason = `HTTP ${aiRes.status}`;
-                    }
-                }
-
-                // Fallback to on-device Tesseract OCR if /api/identify is unavailable
-                const fallbackMsg = aiFallbackReason
-                    ? `AI Vision (${aiFallbackReason}), using on-device OCR...`
-                    : 'AI Vision unavailable, falling back to on-device OCR...';
-                ocrStatus.textContent = fallbackMsg;
-                showToast(fallbackMsg, 'info');
-
-                preprocessToCanvas(cameraVideo, cameraGuide, captureCanvas);
-                const { data: { text } } = await Tesseract.recognize(captureCanvas, 'eng', {
-                    tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK,
-                    tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',- "
-                });
-
-                // Only use the first non-empty line (the card title) so rules text isn't included
-                const firstLine = (text || '')
-                    .split(/\r?\n/)
-                    .map(l => l.trim())
-                    .find(l => l.length >= 3) || '';
-                // Also trim off trailing mana-cost noise (e.g., "oe TTT If...")
-                const cleaned = cleanOcrText(firstLine).split(/\s{2,}/)[0].trim();
-                if (!cleaned || cleaned.length < 3) {
-                    ocrStatus.textContent = 'Could not read a clear card. Hold steady with good lighting and try again.';
-                    return;
-                }
-
-                ocrStatus.textContent = `Detected: "${cleaned}" — searching Scryfall...`;
-                searchInput.value = cleaned;
-                switchTab('search');
-
-                const fuzzyRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleaned)}`);
-                if (fuzzyRes.ok) {
-                    const card = await fuzzyRes.json();
-                    searchInput.value = card.name;
-                }
-
-                searchForm.dispatchEvent(new Event('submit', { cancelable: true }));
-            } catch (err) {
-                console.error('Scanner error:', err);
-                ocrStatus.textContent = 'Scanner error. Try again.';
-            } finally {
-                scanCardBtn.disabled = false;
-            }
-        }
-
-        // Wire up Tab & Camera buttons
-        tabSearchBtn.addEventListener('click', () => switchTab('search'));
-        tabScannerBtn.addEventListener('click', () => switchTab('scanner'));
-        startCameraBtn.addEventListener('click', startCamera);
-        stopCameraBtn.addEventListener('click', stopCamera);
-        scanCardBtn.addEventListener('click', scanCardFrame);
-
-        // Initial render from local backup, then sync live from Cloudflare D1
-        renderCollection();
-        syncFromDatabase();
-    </script>
-</body>
-</html>
+<!-- ... existing code ...
