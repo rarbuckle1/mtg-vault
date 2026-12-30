@@ -108,10 +108,12 @@ export default {
     // Handle /api/store -> public storefront (only cards marked for_sale = 1 and in stock)
     if (url.pathname === "/api/store" && request.method === "GET") {
       try {
+        const seller = (url.searchParams.get("seller") || "default").trim().toLowerCase();
         const { results } = await env.DB
           .prepare(
-            "SELECT key, scryfall_id, name, set_code, set_name, collector_number, finish, quantity, price_usd, sale_price, image_url FROM collection WHERE for_sale = 1 AND quantity > 0 ORDER BY name ASC"
+            "SELECT owner_id, key, scryfall_id, name, set_code, set_name, collector_number, finish, quantity, price_usd, sale_price, image_url FROM collection WHERE owner_id = ? AND for_sale = 1 AND quantity > 0 ORDER BY name ASC"
           )
+          .bind(seller)
           .all();
         return Response.json(results || []);
       } catch (err) {
@@ -122,10 +124,13 @@ export default {
     // Handle /api/cards routes
     if (url.pathname === "/api/cards") {
       try {
-        // GET /api/cards -> load your saved collection
+        const ownerId = (url.searchParams.get("seller") || "default").trim().toLowerCase();
+
+        // GET /api/cards -> load saved collection for this owner
         if (request.method === "GET") {
           const { results } = await env.DB
-            .prepare("SELECT * FROM collection ORDER BY added_at DESC")
+            .prepare("SELECT * FROM collection WHERE owner_id = ? ORDER BY added_at DESC")
+            .bind(ownerId)
             .all();
           return Response.json(results || []);
         }
@@ -133,18 +138,21 @@ export default {
         // POST /api/cards -> add a card or update its quantity / store listing
         if (request.method === "POST") {
           const card = await request.json();
+          const cardOwner = (card.owner_id || ownerId || "default").trim().toLowerCase();
           await env.DB.prepare(`
             INSERT INTO collection (
-              key, scryfall_id, name, set_code, set_name,
+              owner_id, key, scryfall_id, name, set_code, set_name,
               collector_number, finish, quantity, price_usd, image_url, added_at,
               for_sale, sale_price
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(key) DO UPDATE SET
+              owner_id = excluded.owner_id,
               quantity = excluded.quantity,
               price_usd = excluded.price_usd,
               for_sale = excluded.for_sale,
               sale_price = excluded.sale_price
           `).bind(
+            cardOwner,
             card.key,
             card.scryfall_id,
             card.name,
@@ -171,9 +179,9 @@ export default {
           const clearAll = url.searchParams.get("all");
 
           if (clearAll === "1") {
-            await env.DB.prepare("DELETE FROM collection").run();
+            await env.DB.prepare("DELETE FROM collection WHERE owner_id = ?").bind(ownerId).run();
           } else if (key) {
-            await env.DB.prepare("DELETE FROM collection WHERE key = ?").bind(key).run();
+            await env.DB.prepare("DELETE FROM collection WHERE owner_id = ? AND key = ?").bind(ownerId, key).run();
           } else {
             return Response.json({ error: "Missing key" }, { status: 400 });
           }
