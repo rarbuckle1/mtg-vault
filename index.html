@@ -652,4 +652,69 @@
             }
             updateQuantity(key, action === 'inc' ? 1 : -1);
         });
-<!-- ... existing code ...
+
+        // --- Helper Functions & Initial D1 Sync ---
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'info') {
+            clearTimeout(toastTimer);
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900/95 border-slate-700 text-slate-200'
+            };
+            toastInner.className = `px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-2 ${styles[type] || styles.info}`;
+            toastInner.textContent = message;
+            toast.classList.remove('hidden');
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+
+        function getCardImage(card) {
+            if (card.image_uris && card.image_uris.normal) return card.image_uris.normal;
+            if (card.card_faces && card.card_faces[0] && card.card_faces[0].image_uris) {
+                return card.card_faces[0].image_uris.normal;
+            }
+            return PLACEHOLDER_IMG;
+        }
+
+        function getCardPrice(card, finish = 'nonfoil') {
+            if (!card.prices) return 0;
+            const raw = finish === 'foil'
+                ? card.prices.usd_foil
+                : finish === 'etched'
+                    ? card.prices.usd_etched
+                    : card.prices.usd;
+            const num = parseFloat(raw);
+            return Number.isFinite(num) ? num : 0;
+        }
+
+        async function syncFromDatabase() {
+            try {
+                const res = await fetch(API_URL);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    collection = data;
+                    dbConnected = true;
+                    storageBadge.textContent = 'Connected to Cloudflare D1';
+                    storageBadge.className = 'text-emerald-400 font-medium';
+                    renderCollection();
+                }
+            } catch (err) {
+                console.error('Failed to sync from Cloudflare D1:', err);
+                storageBadge.textContent = 'Offline (Local Backup)';
+                storageBadge.className = 'text-amber-400 font-medium';
+            }
+        }
+
+        // Initial render + load live collection from Cloudflare D1
+        renderCollection();
+        syncFromDatabase();
+    </script>
+</body>
+</html>
