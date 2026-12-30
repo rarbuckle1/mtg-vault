@@ -376,6 +376,129 @@
 
         // --- Cloudflare D1 API Sync ---
 
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getCardImage(card) {
+            if (!card) return PLACEHOLDER_IMG;
+            if (card.image_uris?.normal) return card.image_uris.normal;
+            if (card.card_faces?.[0]?.image_uris?.normal) return card.card_faces[0].image_uris.normal;
+            return PLACEHOLDER_IMG;
+        }
+
+        function getCardPrice(card, finish) {
+            if (!card?.prices) return 0;
+            if (finish === 'foil') return parseFloat(card.prices.usd_foil || card.prices.usd || 0) || 0;
+            if (finish === 'etched') return parseFloat(card.prices.usd_etched || card.prices.usd_foil || card.prices.usd || 0) || 0;
+            return parseFloat(card.prices.usd || 0) || 0;
+        }
+
+        async function syncFromDatabase() {
+            try {
+                const res = await fetch(API_URL);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    collection = data;
+                    saveCollection();
+                    dbConnected = true;
+                    if (storageBadge) {
+                        storageBadge.textContent = 'Connected to Cloudflare D1';
+                        storageBadge.className = 'text-emerald-400 font-medium';
+                    }
+                    renderCollection();
+                }
+            } catch (err) {
+                console.warn('D1 sync unavailable, using localStorage:', err);
+                dbConnected = false;
+                if (storageBadge) {
+                    storageBadge.textContent = 'Local Backup (Offline)';
+                    storageBadge.className = 'text-amber-400 font-medium';
+                }
+            }
+        }
+
+        async function saveCardToDb(record) {
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(record)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                dbConnected = true;
+            } catch (err) {
+                console.error('Failed to save card to D1:', err);
+            }
+        }
+
+        async function deleteFromDb(key, clearAll = false) {
+            try {
+                const url = clearAll ? `${API_URL}?all=1` : `${API_URL}?key=${encodeURIComponent(key)}`;
+                const res = await fetch(url, { method: 'DELETE' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            } catch (err) {
+                console.error('Failed to delete from D1:', err);
+            }
+        }
+
+        function addCardToCollection(card, finish = 'nonfoil') {
+            const key = `${card.id}_${finish}`;
+            const priceUsd = getCardPrice(card, finish);
+            const existing = collection.find(item => item.key === key);
+            let record;
+
+            if (existing) {
+                existing.quantity += 1;
+                existing.price_usd = priceUsd;
+                record = existing;
+            } else {
+                record = {
+                    key,
+                    scryfall_id: card.id,
+                    name: card.name,
+                    set_code: card.set.toUpperCase(),
+                    set_name: card.set_name,
+                    collector_number: card.collector_number,
+                    finish,
+                    quantity: 1,
+                    price_usd: priceUsd,
+                    image_url: getCardImage(card),
+                    added_at: new Date().toISOString()
+                };
+                collection.unshift(record);
+            }
+
+            saveCollection();
+            renderCollection();
+            saveCardToDb(record);
+            showToast(`Added ${card.name} (${finish})!`, 'success');
+        }
+
+        function updateQuantity(key, delta) {
+            const idx = collection.findIndex(item => item.key === key);
+            if (idx === -1) return;
+
+            collection[idx].quantity += delta;
+            if (collection[idx].quantity <= 0) {
+                const removed = collection.splice(idx, 1)[0];
+                saveCollection();
+                renderCollection();
+                deleteFromDb(key);
+                showToast(`Removed ${removed.name}.`, 'info');
+            } else {
+                saveCollection();
+                renderCollection();
+                saveCardToDb(collection[idx]);
+            }
+        }
+
         // Approximate total unique Magic printings on Scryfall for percentage calculation
         const TOTAL_MTG_PRINTINGS = 113400;
 
