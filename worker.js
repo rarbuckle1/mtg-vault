@@ -1,6 +1,87 @@
+// Simple Web Crypto helpers for password hashing and HMAC session tokens
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function signToken(payloadObj, secret) {
+  const data = btoa(JSON.stringify(payloadObj));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  const sigB64 = btoa(String.fromCharCode(...new Uint8Array(sig)));
+  return `${data}.${sigB64}`;
+}
+
+async function verifyToken(token, secret) {
+  if (!token || !token.includes(".")) return null;
+  try {
+    const [data, sigB64] = token.split(".");
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const sigBytes = Uint8Array.from(atob(sigB64), c => c.charCodeAt(0));
+    const ok = await crypto.subtle.verify("HMAC", key, sigBytes, new TextEncoder().encode(data));
+    if (!ok) return null;
+    return JSON.parse(atob(data));
+  } catch {
+    return null;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const sessionSecret = env.SESSION_SECRET || "mtg-vault-dev-secret-change-me";
+
+    // Handle /api/auth/register -> create a new seller account
+    if (url.pathname === "/api/auth/register" && request.method === "POST") {
+      try {
+        const { seller_id, display_name, password } = await request.json();
+        const id = String(seller_id || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+        if (!id || !password || password.length < 4) {
+          return Response.json({ error: "Use a valid seller ID and password (min 4 chars)." }, { status: 400 });
+        }
+        const hash = await sha256Hex(`${id}:${password}`);
+        await env.DB.prepare(
+          "INSERT INTO sellers (seller_id, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)"
+        ).bind(id, display_name || id, hash, new Date().toISOString()).run();
+
+        const token = await signToken({ seller_id: id, display_name: display_name || id }, sessionSecret);
+        return Response.json({ ok: true, seller_id: id, display_name: display_name || id, token });
+      } catch (err) {
+        return Response.json({ error: "Seller ID already exists or DB error: " + err.message }, { status: 400 });
+      }
+    }
+
+    // Handle /api/auth/login -> verify seller credentials and return signed token
+    if (url.pathname === "/api/auth/login" && request.method === "POST") {
+      try {
+        const { seller_id, password } = await request.json();
+        const id = String(seller_id || "").trim().toLowerCase();
+        const row = await env.DB.prepare("SELECT * FROM sellers WHERE seller_id = ?").bind(id).first();
+        if (!row) return Response.json({ error: "Seller not found." }, { status: 401 });
+
+        const hash = await sha256Hex(`${id}:${password}`);
+        if (hash !== row.password_hash) {
+          return Response.json({ error: "Incorrect password." }, { status: 401 });
+        }
+
+        const token = await signToken({ seller_id: row.seller_id, display_name: row.display_name }, sessionSecret);
+        return Response.json({ ok: true, seller_id: row.seller_id, display_name: row.display_name, token });
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
 
     // Handle /api/identify -> Vision AI card recognition via Gemini (with auto-fallback on 503/429)
     if (url.pathname === "/api/identify" && request.method === "POST") {
@@ -137,8 +218,15 @@ export default {
 
         // POST /api/cards -> add a card or update its quantity / store listing
         if (request.method === "POST") {
+          const authHeader = request.headers.get("Authorization") || "";
+          const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+          const session = await verifyToken(token, sessionSecret);
+          if (!session) {
+            return Response.json({ error: "Unauthorized. Please sign in to edit this vault." }, { status: 401 });
+          }
+
           const card = await request.json();
-          const cardOwner = (card.owner_id || ownerId || "default").trim().toLowerCase();
+          const cardOwner = session.seller_id;
           await env.DB.prepare(`
             INSERT INTO collection (
               owner_id, key, scryfall_id, name, set_code, set_name,
@@ -175,13 +263,20 @@ export default {
 
         // DELETE /api/cards?key=... -> remove one card (or clear all with ?all=1)
         if (request.method === "DELETE") {
+          const authHeader = request.headers.get("Authorization") || "";
+          const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+          const session = await verifyToken(token, sessionSecret);
+          if (!session) {
+            return Response.json({ error: "Unauthorized. Please sign in to delete cards." }, { status: 401 });
+          }
+
           const key = url.searchParams.get("key");
           const clearAll = url.searchParams.get("all");
 
           if (clearAll === "1") {
-            await env.DB.prepare("DELETE FROM collection WHERE owner_id = ?").bind(ownerId).run();
+            await env.DB.prepare("DELETE FROM collection WHERE owner_id = ?").bind(session.seller_id).run();
           } else if (key) {
-            await env.DB.prepare("DELETE FROM collection WHERE owner_id = ? AND key = ?").bind(ownerId, key).run();
+            await env.DB.prepare("DELETE FROM collection WHERE owner_id = ? AND key = ?").bind(session.seller_id, key).run();
           } else {
             return Response.json({ error: "Missing key" }, { status: 400 });
           }
