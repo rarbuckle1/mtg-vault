@@ -93,11 +93,25 @@ export default {
           // Only stop early on auth/key errors; keep trying fallback models on 404, 429, 503
           if (aiRes.status === 401 || aiRes.status === 403) {
             break;
+          }
+        }
+
+        return Response.json(
+          { error: `Gemini ${lastStatus}: ${lastDetail}` },
+          { status: lastStatus }
+        );
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
+
     // Handle /api/store -> public storefront (only cards marked for_sale = 1 and in stock)
     if (url.pathname === "/api/store" && request.method === "GET") {
       try {
         const { results } = await env.DB
-          .prepare("SELECT key, scryfall_id, name, set_code, set_name, collector_number, finish, quantity, price_usd, sale_price, image_url FROM collection WHERE for_sale = 1 AND quantity > 0 ORDER BY name ASC")
+          .prepare(
+            "SELECT key, scryfall_id, name, set_code, set_name, collector_number, finish, quantity, price_usd, sale_price, image_url FROM collection WHERE for_sale = 1 AND quantity > 0 ORDER BY name ASC"
+          )
           .all();
         return Response.json(results || []);
       } catch (err) {
@@ -116,7 +130,7 @@ export default {
           return Response.json(results || []);
         }
 
-        // POST /api/cards -> add a card or update its quantity
+        // POST /api/cards -> add a card or update its quantity / store listing
         if (request.method === "POST") {
           const card = await request.json();
           await env.DB.prepare(`
@@ -173,7 +187,7 @@ export default {
       }
     }
 
-    // For everything else (like /index.html), serve static assets
+    // For everything else (like /index.html and /store.html), serve static assets
     return env.ASSETS.fetch(request);
   }
 };
