@@ -357,75 +357,14 @@
         }
 
         function saveCollection() {
+            // When connected to Cloudflare D1, large collections can exceed the browser's ~5MB localStorage limit.
+            // Silently skip local backup instead of showing an error toast.
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(collection));
             } catch (err) {
-                console.error('Failed to save collection:', err);
-                showToast('Could not save to localStorage.', 'error');
-            }
-        }
-
-        function showToast(message, type = 'info') {
-            if (!toast || !toastInner) return;
-            const styles = {
-                success: 'bg-emerald-950/95 border-emerald-700 text-emerald-200',
-                error: 'bg-rose-950/95 border-rose-700 text-rose-200',
-                info: 'bg-slate-900/95 border-slate-700 text-slate-200'
-            };
-            toastInner.className = `px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-2 ${styles[type] || styles.info}`;
-            toastInner.textContent = message;
-            toast.classList.remove('hidden');
-
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
-        }
-
-        // --- Cloudflare D1 API Sync ---
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function getCardImage(card) {
-            if (!card) return PLACEHOLDER_IMG;
-            if (card.image_uris?.normal) return card.image_uris.normal;
-            if (card.card_faces?.[0]?.image_uris?.normal) return card.card_faces[0].image_uris.normal;
-            return PLACEHOLDER_IMG;
-        }
-
-        function getCardPrice(card, finish) {
-            if (!card?.prices) return 0;
-            if (finish === 'foil') return parseFloat(card.prices.usd_foil || card.prices.usd || 0) || 0;
-            if (finish === 'etched') return parseFloat(card.prices.usd_etched || card.prices.usd_foil || card.prices.usd || 0) || 0;
-            return parseFloat(card.prices.usd || 0) || 0;
-        }
-
-        async function syncFromDatabase() {
-            try {
-                const res = await fetch(API_URL);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                if (Array.isArray(data)) {
-                    collection = data;
-                    saveCollection();
-                    dbConnected = true;
-                    if (storageBadge) {
-                        storageBadge.textContent = 'Connected to Cloudflare D1';
-                        storageBadge.className = 'text-emerald-400 font-medium';
-                    }
-                    renderCollection();
-                }
-            } catch (err) {
-                console.warn('D1 sync unavailable, using localStorage:', err);
-                dbConnected = false;
-                if (storageBadge) {
-                    storageBadge.textContent = 'Local Backup (Offline)';
-                    storageBadge.className = 'text-amber-400 font-medium';
+                console.warn('localStorage backup skipped (quota exceeded):', err);
+                if (!dbConnected) {
+                    showToast('Browser storage full. Connect to Cloudflare D1 to save more cards.', 'error');
                 }
             }
         }
