@@ -93,13 +93,13 @@ export default {
           // Only stop early on auth/key errors; keep trying fallback models on 404, 429, 503
           if (aiRes.status === 401 || aiRes.status === 403) {
             break;
-          }
-        }
-
-        return Response.json(
-          { error: `Gemini ${lastStatus}: ${lastDetail}` },
-          { status: 502 }
-        );
+    // Handle /api/store -> public storefront (only cards marked for_sale = 1 and in stock)
+    if (url.pathname === "/api/store" && request.method === "GET") {
+      try {
+        const { results } = await env.DB
+          .prepare("SELECT key, scryfall_id, name, set_code, set_name, collector_number, finish, quantity, price_usd, sale_price, image_url FROM collection WHERE for_sale = 1 AND quantity > 0 ORDER BY name ASC")
+          .all();
+        return Response.json(results || []);
       } catch (err) {
         return Response.json({ error: err.message }, { status: 500 });
       }
@@ -122,11 +122,14 @@ export default {
           await env.DB.prepare(`
             INSERT INTO collection (
               key, scryfall_id, name, set_code, set_name,
-              collector_number, finish, quantity, price_usd, image_url, added_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              collector_number, finish, quantity, price_usd, image_url, added_at,
+              for_sale, sale_price
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(key) DO UPDATE SET
               quantity = excluded.quantity,
-              price_usd = excluded.price_usd
+              price_usd = excluded.price_usd,
+              for_sale = excluded.for_sale,
+              sale_price = excluded.sale_price
           `).bind(
             card.key,
             card.scryfall_id,
@@ -138,7 +141,11 @@ export default {
             card.quantity,
             card.price_usd,
             card.image_url,
-            card.added_at || new Date().toISOString()
+            card.added_at || new Date().toISOString(),
+            card.for_sale ? 1 : 0,
+            card.sale_price !== undefined && card.sale_price !== null && card.sale_price !== ""
+              ? Number(card.sale_price)
+              : null
           ).run();
 
           return Response.json({ ok: true });
