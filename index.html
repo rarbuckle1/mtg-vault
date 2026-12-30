@@ -287,7 +287,8 @@
     <script>
         // Storage key for browser localStorage backup
         const STORAGE_KEY = 'mtg_vault_collection_v1';
-        const API_URL = '/api/cards';
+        const SELLER_ID = (new URLSearchParams(window.location.search).get('seller') || 'default').trim().toLowerCase();
+        const API_URL = `/api/cards?seller=${encodeURIComponent(SELLER_ID)}`;
         const PLACEHOLDER_IMG = 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
 
         // DOM references
@@ -371,10 +372,11 @@
 
         async function saveCardToDb(record) {
             try {
+                const payload = { ...record, owner_id: SELLER_ID };
                 const res = await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(record)
+                    body: JSON.stringify(payload)
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 dbConnected = true;
@@ -385,7 +387,8 @@
 
         async function deleteFromDb(key, clearAll = false) {
             try {
-                const url = clearAll ? `${API_URL}?all=1` : `${API_URL}?key=${encodeURIComponent(key)}`;
+                const sep = API_URL.includes('?') ? '&' : '?';
+                const url = clearAll ? `${API_URL}${sep}all=1` : `${API_URL}${sep}key=${encodeURIComponent(key)}`;
                 const res = await fetch(url, { method: 'DELETE' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
             } catch (err) {
@@ -713,6 +716,10 @@
         }
 
         // Initial render + load live collection from Cloudflare D1
+        const viewStoreLink = document.querySelector('a[href="/store.html"]');
+        if (viewStoreLink && SELLER_ID !== 'default') {
+            viewStoreLink.href = `/store.html?seller=${encodeURIComponent(SELLER_ID)}`;
+        }
         renderCollection();
         syncFromDatabase();
     </script>
