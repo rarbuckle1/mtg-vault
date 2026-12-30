@@ -403,8 +403,15 @@ export default {
 
     // Explicitly serve store.html for /store or /store.html so it never falls back to index.html
     if (url.pathname === "/store" || url.pathname === "/store.html") {
+      // Try fetching /store.html directly first (with manual redirect handling)
       const storeUrl = new URL("/store.html", url.origin);
-      return env.ASSETS.fetch(new Request(storeUrl.toString(), request));
+      let res = await env.ASSETS.fetch(storeUrl.toString());
+      // If Cloudflare responds with a 307/308 redirect (pretty URLs), follow it to /store
+      if (res.status >= 300 && res.status < 400) {
+        const cleanUrl = new URL("/store", url.origin);
+        res = await env.ASSETS.fetch(cleanUrl.toString());
+      }
+      return res;
     }
 
     // For everything else (like /index.html), serve static assets
