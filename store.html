@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MTG Vault Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .store-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .store-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.5); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Public Store Header -->
+    <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">MTG Vault Store</h1>
+                    <p class="text-xs text-slate-400">Direct Singles • Ships Safely in Top Loaders</p>
+                </div>
+            </div>
+
+            <button id="openCartBtn" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-sm font-semibold transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                </svg>
+                Cart (<span id="cartCount">0</span>)
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Storefront Content -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+        <!-- Filters -->
+        <section class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <input
+                id="searchInput"
+                type="text"
+                placeholder="Search available singles..."
+                class="flex-1 max-w-md px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+            <div class="flex flex-wrap gap-2">
+                <select id="finishSelect" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="all">All Finishes</option>
+                    <option value="nonfoil">Nonfoil</option>
+                    <option value="foil">Foil</option>
+                    <option value="etched">Etched</option>
+                </select>
+                <select id="sortSelect" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="name_asc">Sort: Name (A–Z)</option>
+                    <option value="price_desc">Sort: Price (High–Low)</option>
+                    <option value="price_asc">Sort: Price (Low–High)</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Empty / Loading State -->
+        <div id="storeStatus" class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-10 text-center text-slate-400">
+            Loading available cards...
+        </div>
+
+        <!-- Card Grid -->
+        <div id="storeGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+    </main>
+
+    <!-- Slide-Over Cart Drawer -->
+    <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+        <div id="cartBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+        <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-900 border-l border-slate-800 flex flex-col shadow-2xl">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-white">Your Cart</h2>
+                <button id="closeCartBtn" class="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+            </div>
+            <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+            <div class="p-5 border-t border-slate-800 space-y-4">
+                <div class="flex items-center justify-between text-base font-bold">
+                    <span class="text-slate-300">Subtotal</span>
+                    <span id="cartSubtotal" class="text-emerald-400">$0.00</span>
+                </div>
+                <button id="checkoutBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+                    Checkout (Coming Soon: Stripe)
+                </button>
+                <p id="checkoutNote" class="hidden text-xs text-amber-300 text-center"></p>
+            </div>
+        </aside>
+    </div>
+
+    <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
+        MTG Vault Store • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
+    </footer>
+
+    <script>
+        const PLACEHOLDER_IMG = 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
+        const storeGrid = document.getElementById('storeGrid');
+        const storeStatus = document.getElementById('storeStatus');
+        const searchInput = document.getElementById('searchInput');
+        const finishSelect = document.getElementById('finishSelect');
+        const sortSelect = document.getElementById('sortSelect');
+        const openCartBtn = document.getElementById('openCartBtn');
+        const closeCartBtn = document.getElementById('closeCartBtn');
+        const cartDrawer = document.getElementById('cartDrawer');
+        const cartBackdrop = document.getElementById('cartBackdrop');
+        const cartItems = document.getElementById('cartItems');
+        const cartCount = document.getElementById('cartCount');
+        const cartSubtotal = document.getElementById('cartSubtotal');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const checkoutNote = document.getElementById('checkoutNote');
+
+        let listings = [];
+        let cart = {};
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function getPrice(card) {
+            const p = card.sale_price !== null && card.sale_price !== undefined ? Number(card.sale_price) : Number(card.price_usd);
+            return Number.isFinite(p) ? p : 0;
+        }
+
+        async function loadStore() {
+            try {
+                const res = await fetch('/api/store');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                listings = await res.json();
+                renderStore();
+            } catch (err) {
+                console.error('Failed to load store:', err);
+                storeStatus.classList.remove('hidden');
+                storeStatus.textContent = 'Could not load store inventory right now. Please try again later.';
+            }
+        }
+
+        function renderStore() {
+            const q = searchInput.value.trim().toLowerCase();
+            const finish = finishSelect.value;
+            const sort = sortSelect.value;
+
+            let filtered = listings.filter(c => {
+                const matchesQ = !q || c.name.toLowerCase().includes(q) || (c.set_code || '').toLowerCase().includes(q) || (c.set_name || '').toLowerCase().includes(q);
+                const matchesFinish = finish === 'all' || c.finish === finish;
+                return matchesQ && matchesFinish;
+            });
+
+            if (sort === 'price_desc') filtered.sort((a, b) => getPrice(b) - getPrice(a));
+            else if (sort === 'price_asc') filtered.sort((a, b) => getPrice(a) - getPrice(b));
+            else filtered.sort((a, b) => a.name.localeCompare(b.name));
+
+            if (filtered.length === 0) {
+                storeGrid.innerHTML = '';
+                storeStatus.classList.remove('hidden');
+                storeStatus.textContent = listings.length === 0
+                    ? 'No cards are currently listed for sale. Check back soon!'
+                    : 'No matching cards found.';
+                return;
+            }
+
+            storeStatus.classList.add('hidden');
+            storeGrid.innerHTML = filtered.map(card => {
+                const price = getPrice(card);
+                const badge = card.finish === 'foil'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    : card.finish === 'etched'
+                        ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+                        : 'bg-slate-800 text-slate-300 border-slate-700';
+
+                return `
+                    <article class="store-card bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+                        <div class="relative bg-slate-950 p-2">
+                            <img
+                                src="${escapeHtml(card.image_url || PLACEHOLDER_IMG)}"
+                                alt="${escapeHtml(card.name)}"
+                                onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';"
+                                class="w-full h-auto rounded-xl object-cover"
+                            />
+                            <span class="absolute top-4 right-4 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${badge}">
+                                ${escapeHtml(card.finish)}
+                            </span>
+                        </div>
+                        <div class="p-3.5 flex flex-col gap-2 flex-1">
+                            <div>
+                                <h3 class="font-semibold text-sm text-white truncate" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
+                                <p class="text-xs text-slate-400 truncate">${escapeHtml(card.set_code)} #${escapeHtml(card.collector_number)} • ${card.quantity} in stock</p>
+                            </div>
+                            <div class="mt-auto pt-2 flex items-center justify-between gap-2">
+                                <span class="text-base font-bold text-emerald-400">$${price.toFixed(2)}</span>
+                                <button type="button" data-add="${escapeHtml(card.key)}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-xs font-semibold transition">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderCart() {
+            const entries = Object.values(cart);
+            const totalItems = entries.reduce((sum, item) => sum + item.qty, 0);
+            const subtotal = entries.reduce((sum, item) => sum + item.qty * item.price, 0);
+            cartCount.textContent = totalItems;
+            cartSubtotal.textContent = `$${subtotal.toFixed(2)}`;
+
+            if (entries.length === 0) {
+                cartItems.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Your cart is empty.</p>`;
+                return;
+            }
+
+            cartItems.innerHTML = entries.map(item => `
+                <div class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+                    <img src="${escapeHtml(item.image_url || PLACEHOLDER_IMG)}" class="w-12 h-auto rounded-lg shrink-0" />
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</p>
+                        <p class="text-xs text-slate-400">${escapeHtml(item.set_code)} • ${escapeHtml(item.finish)} • $${item.price.toFixed(2)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-dec="${escapeHtml(item.key)}" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-900 text-white text-xs font-bold">−</button>
+                        <span class="text-xs font-bold w-4 text-center">${item.qty}</span>
+                        <button type="button" data-inc="${escapeHtml(item.key)}" class="w-6 h-6 rounded bg-slate-800 hover:bg-emerald-900 text-white text-xs font-bold">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        storeGrid.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-add]');
+            if (!btn) return;
+            const key = btn.getAttribute('data-add');
+            const card = listings.find(c => c.key === key);
+            if (!card) return;
+            if (!cart[key]) {
+                cart[key] = { ...card, price: getPrice(card), qty: 1 };
+            } else if (cart[key].qty < card.quantity) {
+                cart[key].qty += 1;
+            }
+            renderCart();
+            cartDrawer.classList.remove('hidden');
+        });
+
+        cartItems.addEventListener('click', (e) => {
+            const incBtn = e.target.closest('button[data-inc]');
+            const decBtn = e.target.closest('button[data-dec]');
+            if (incBtn) {
+                const key = incBtn.getAttribute('data-inc');
+                if (cart[key] && cart[key].qty < cart[key].quantity) cart[key].qty += 1;
+                renderCart();
+            } else if (decBtn) {
+                const key = decBtn.getAttribute('data-dec');
+                if (cart[key]) {
+                    cart[key].qty -= 1;
+                    if (cart[key].qty <= 0) delete cart[key];
+                }
+                renderCart();
+            }
+        });
+
+        searchInput.addEventListener('input', renderStore);
+        finishSelect.addEventListener('change', renderStore);
+        sortSelect.addEventListener('change', renderStore);
+        openCartBtn.addEventListener('click', () => cartDrawer.classList.remove('hidden'));
+        closeCartBtn.addEventListener('click', () => cartDrawer.classList.add('hidden'));
+        cartBackdrop.addEventListener('click', () => cartDrawer.classList.add('hidden'));
+        checkoutBtn.addEventListener('click', () => {
+            checkoutNote.textContent = 'Stripe Checkout integration is next! Your cart is ready to connect.';
+            checkoutNote.classList.remove('hidden');
+        });
+
+        renderCart();
+        loadStore();
+    </script>
+</body>
+</html>
