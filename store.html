@@ -118,6 +118,7 @@
         const checkoutBtn = document.getElementById('checkoutBtn');
         const checkoutNote = document.getElementById('checkoutNote');
 
+        const SELLER_ID = (new URLSearchParams(window.location.search).get('seller') || 'default').trim().toLowerCase();
         let listings = [];
         let cart = {};
 
@@ -134,7 +135,7 @@
 
         async function loadStore() {
             try {
-                const res = await fetch('/api/store');
+                const res = await fetch(`/api/store?seller=${encodeURIComponent(SELLER_ID)}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 listings = await res.json();
                 renderStore();
