@@ -422,6 +422,43 @@ export default {
               "DELETE FROM collection WHERE owner_id = ? AND key = ? AND quantity <= 0"
             ).bind(sellerId, item.key).run();
           }
+
+          // v1.9.0: Persist completed order in D1
+          await env.DB.prepare(`
+            CREATE TABLE IF NOT EXISTS orders (
+              id TEXT PRIMARY KEY,
+              seller_id TEXT NOT NULL,
+              buyer_name TEXT,
+              buyer_email TEXT,
+              shipping_address TEXT,
+              items_json TEXT,
+              amount_total_cents INTEGER,
+              status TEXT DEFAULT 'paid',
+              created_at TEXT
+            )
+          `).run();
+
+          const ship = session.shipping_details || session.customer_details || {};
+          const addr = ship.address || {};
+          const formattedAddr = [addr.line1, addr.line2, addr.city, addr.state, addr.postal_code, addr.country]
+            .filter(Boolean)
+            .join(", ");
+
+          await env.DB.prepare(`
+            INSERT OR REPLACE INTO orders (
+              id, seller_id, buyer_name, buyer_email, shipping_address, items_json, amount_total_cents, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).bind(
+            session.id,
+            sellerId,
+            ship.name || session.customer_details?.name || "Buyer",
+            session.customer_details?.email || "",
+            formattedAddr,
+            JSON.stringify(items),
+            Number(session.amount_total) || 0,
+            "paid",
+            new Date().toISOString()
+          ).run();
         } else if (event.type === "checkout.session.expired") {
           for (const item of items) {
             await env.DB.prepare(
@@ -431,6 +468,41 @@ export default {
         }
 
         return Response.json({ received: true });
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
+
+    // v1.9.0: Handle GET /api/orders -> protected seller order history
+    if (url.pathname === "/api/orders" && request.method === "GET") {
+      try {
+        const authHeader = request.headers.get("Authorization") || "";
+        const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+        const session = await verifyToken(token, sessionSecret);
+        if (!session) {
+          return Response.json({ error: "Unauthorized." }, { status: 401 });
+        }
+
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS orders (
+            id TEXT PRIMARY KEY,
+            seller_id TEXT NOT NULL,
+            buyer_name TEXT,
+            buyer_email TEXT,
+            shipping_address TEXT,
+            items_json TEXT,
+            amount_total_cents INTEGER,
+            status TEXT DEFAULT 'paid',
+            created_at TEXT
+          )
+        `).run();
+
+        const { results } = await env.DB
+          .prepare("SELECT * FROM orders WHERE seller_id = ? ORDER BY created_at DESC")
+          .bind(session.seller_id)
+          .all();
+
+        return Response.json(results || []);
       } catch (err) {
         return Response.json({ error: err.message }, { status: 500 });
       }
