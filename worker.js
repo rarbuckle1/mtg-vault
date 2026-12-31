@@ -55,6 +55,9 @@ async function verifyStripeSignature(rawBody, sigHeader, secret) {
   return computed === parts.v1;
 }
 
+const FREE_SHIPPING_THRESHOLD_CENTS = 3500; // $35.00
+const FLAT_SHIPPING_CENTS = 399;            // $3.99
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -115,7 +118,6 @@ export default {
           return Response.json({ error: "Missing image data" }, { status: 400 });
         }
 
-        // Strip data URL prefix if present (e.g., "data:image/jpeg;base64,")
         const base64Data = image.includes(",") ? image.split(",")[1] : image;
 
         const payload = {
@@ -145,7 +147,6 @@ export default {
           }
         };
 
-        // Try multiple Gemini models in order if one hits a temporary 503/429 spike
         const models = [
           "gemini-3.5-flash-lite",
           "gemini-3.5-flash",
@@ -188,7 +189,6 @@ export default {
             lastDetail = errText;
           }
 
-          // Only stop early on auth/key errors; keep trying fallback models on 404, 429, 503
           if (aiRes.status === 401 || aiRes.status === 403) {
             break;
           }
@@ -209,7 +209,7 @@ export default {
         const seller = (url.searchParams.get("seller") || "default").trim().toLowerCase();
         const { results } = await env.DB
           .prepare(
-            "SELECT owner_id, key, scryfall_id, name, set_code, set_name, collector_number, finish, quantity, price_usd, sale_price, image_url FROM collection WHERE owner_id = ? AND for_sale = 1 AND quantity > 0 ORDER BY name ASC"
+            "SELECT owner_id, key, scryfall_id, name, set_code, set_name, collector_number, finish, quantity, price_usd, sale_price, image_url, condition, category, colors FROM collection WHERE owner_id = ? AND for_sale = 1 AND quantity > 0 ORDER BY name ASC"
           )
           .bind(seller)
           .all();
@@ -240,6 +240,8 @@ export default {
         params.append("expires_at", String(Math.floor(Date.now() / 1000) + 1800));
 
         const reservedItems = [];
+        let subtotalCents = 0;
+
         const restoreReserved = async () => {
           for (const item of reservedItems) {
             await env.DB.prepare(
@@ -257,11 +259,10 @@ export default {
             UPDATE collection
             SET quantity = quantity - ?
             WHERE owner_id = ? AND key = ? AND for_sale = 1 AND quantity >= ?
-            RETURNING key, name, set_code, finish, price_usd, sale_price
+            RETURNING key, name, set_code, finish, condition, price_usd, sale_price
           `).bind(qty, sellerId, reqItem.key, qty).first();
 
           if (!row) {
-            // Roll back any earlier items already reserved in this cart
             await restoreReserved();
             return Response.json(
               { error: `Sorry, insufficient stock (or card is currently reserved by another buyer).` },
@@ -273,11 +274,22 @@ export default {
 
           const unitPrice = row.sale_price !== null && row.sale_price !== undefined ? Number(row.sale_price) : Number(row.price_usd);
           const unitAmountCents = Math.max(50, Math.round((Number.isFinite(unitPrice) ? unitPrice : 0.5) * 100));
+          subtotalCents += unitAmountCents * qty;
 
+          const condLabel = row.condition || "NM";
           params.append(`line_items[${i}][price_data][currency]`, "usd");
-          params.append(`line_items[${i}][price_data][product_data][name]`, `${row.name} (${row.set_code} - ${row.finish})`);
+          params.append(`line_items[${i}][price_data][product_data][name]`, `${row.name} (${row.set_code} • ${row.finish} • ${condLabel})`);
           params.append(`line_items[${i}][price_data][unit_amount]`, String(unitAmountCents));
           params.append(`line_items[${i}][quantity]`, String(qty));
+        }
+
+        // Dynamic Free Shipping over $35.00; flat $3.99 tracked shipping below $35.00
+        if (subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS) {
+          const shipIdx = items.length;
+          params.append(`line_items[${shipIdx}][price_data][currency]`, "usd");
+          params.append(`line_items[${shipIdx}][price_data][product_data][name]`, "Tracked Shipping (Free on orders $35+)");
+          params.append(`line_items[${shipIdx}][price_data][unit_amount]`, String(FLAT_SHIPPING_CENTS));
+          params.append(`line_items[${shipIdx}][quantity]`, "1");
         }
 
         params.append("metadata[seller_id]", sellerId);
@@ -293,7 +305,6 @@ export default {
         });
         const stripeData = await stripeRes.json();
         if (!stripeRes.ok) {
-          // If Stripe fails to create the session, immediately restore reserved stock
           await restoreReserved();
           return Response.json({ error: stripeData?.error?.message || "Stripe error" }, { status: stripeRes.status });
         }
@@ -320,14 +331,12 @@ export default {
         const items = JSON.parse(session.metadata?.items || "[]");
 
         if (event.type === "checkout.session.completed") {
-          // Stock was already reserved at checkout start; clean up any 0-qty rows
           for (const item of items) {
             await env.DB.prepare(
               "DELETE FROM collection WHERE owner_id = ? AND key = ? AND quantity <= 0"
             ).bind(sellerId, item.key).run();
           }
         } else if (event.type === "checkout.session.expired") {
-          // Buyer abandoned checkout: restore the reserved quantity back to inventory
           for (const item of items) {
             await env.DB.prepare(
               "UPDATE collection SET quantity = quantity + ? WHERE owner_id = ? AND key = ?"
@@ -370,14 +379,17 @@ export default {
             INSERT INTO collection (
               owner_id, key, scryfall_id, name, set_code, set_name,
               collector_number, finish, quantity, price_usd, image_url, added_at,
-              for_sale, sale_price
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              for_sale, sale_price, condition, category, colors
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(key) DO UPDATE SET
               owner_id = excluded.owner_id,
               quantity = excluded.quantity,
               price_usd = excluded.price_usd,
               for_sale = excluded.for_sale,
-              sale_price = excluded.sale_price
+              sale_price = excluded.sale_price,
+              condition = excluded.condition,
+              category = excluded.category,
+              colors = excluded.colors
           `).bind(
             cardOwner,
             card.key,
@@ -394,7 +406,10 @@ export default {
             card.for_sale ? 1 : 0,
             card.sale_price !== undefined && card.sale_price !== null && card.sale_price !== ""
               ? Number(card.sale_price)
-              : null
+              : null,
+            card.condition || "NM",
+            card.category || "singles",
+            card.colors || ""
           ).run();
 
           return Response.json({ ok: true });
@@ -431,13 +446,11 @@ export default {
 
     // Explicitly serve store.html for /store or /store.html so it never falls back to index.html
     if (url.pathname === "/store" || url.pathname === "/store.html") {
-      // Request /store directly (Cloudflare strips .html on pretty URLs)
       const storeReq = new Request(new URL("/store", url.origin), {
         method: "GET",
         headers: request.headers
       });
       const res = await env.ASSETS.fetch(storeReq);
-      // If Cloudflare returned index.html or a redirect, try /store.html explicitly
       if (res.status >= 300 && res.status < 400) {
         return env.ASSETS.fetch(new Request(new URL("/store.html", url.origin), { method: "GET" }));
       }
