@@ -493,6 +493,7 @@ export default {
             items_json TEXT,
             amount_total_cents INTEGER,
             status TEXT DEFAULT 'paid',
+            tracking_number TEXT,
             created_at TEXT
           )
         `).run();
@@ -503,6 +504,41 @@ export default {
           .all();
 
         return Response.json(results || []);
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
+
+    // v2.3.0: Handle PATCH /api/orders -> mark order shipped & save tracking number
+    if (url.pathname === "/api/orders" && request.method === "PATCH") {
+      try {
+        const authHeader = request.headers.get("Authorization") || "";
+        const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+        const session = await verifyToken(token, sessionSecret);
+        if (!session) {
+          return Response.json({ error: "Unauthorized." }, { status: 401 });
+        }
+
+        const { id, status, tracking_number } = await request.json();
+        if (!id) {
+          return Response.json({ error: "Missing order id." }, { status: 400 });
+        }
+
+        // Safely add tracking_number column on older D1 tables
+        try {
+          await env.DB.prepare("ALTER TABLE orders ADD COLUMN tracking_number TEXT").run();
+        } catch {
+          // Column already exists
+        }
+
+        const newStatus = status === "shipped" ? "shipped" : "paid";
+        const tracking = String(tracking_number || "").trim();
+
+        await env.DB.prepare(
+          "UPDATE orders SET status = ?, tracking_number = ? WHERE id = ? AND seller_id = ?"
+        ).bind(newStatus, tracking, id, session.seller_id).run();
+
+        return Response.json({ ok: true, id, status: newStatus, tracking_number: tracking });
       } catch (err) {
         return Response.json({ error: err.message }, { status: 500 });
       }
