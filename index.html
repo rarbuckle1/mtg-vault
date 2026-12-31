@@ -16,6 +16,50 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
+    <!-- Dedicated Landing / Auth Gate (shown when signed out) -->
+    <div id="landingGate" class="min-h-screen flex flex-col items-center justify-center p-4 bg-slate-950">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+            <!-- Brand Header -->
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-white">MTG Vault</h1>
+                <p class="text-xs text-slate-400">Sign in to manage your personal collection, scan cards, and sync listings with your storefront.</p>
+            </div>
+
+            <!-- Mode Toggle -->
+            <div class="flex gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button id="landingModeLogin" type="button" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">Sign In</button>
+                <button id="landingModeRegister" type="button" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Create Account</button>
+            </div>
+
+            <!-- Landing Auth Form -->
+            <form id="landingAuthForm" class="space-y-3">
+                <input id="landingSellerId" type="text" required placeholder="Seller ID (e.g., default)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input id="landingDisplayName" type="text" placeholder="Display Name (optional)" class="hidden w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input id="landingPassword" type="password" required placeholder="Password (min 4 chars)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button id="landingSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition">
+                    Enter Vault
+                </button>
+            </form>
+            <p id="landingAuthError" class="hidden text-xs text-rose-400 text-center"></p>
+
+            <!-- Public Store Link -->
+            <div class="pt-4 border-t border-slate-800 text-center">
+                <p class="text-xs text-slate-500 mb-2">Just looking to buy singles?</p>
+                <a href="/store.html?seller=default" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 transition">
+                    Browse Public Store →
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Vault App Container (shown when signed in) -->
+    <div id="vaultApp" class="hidden min-h-screen flex flex-col">
+
     <!-- Top Header -->
     <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -55,22 +99,65 @@
     <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
 
         <!-- Stats Cards -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Total Cards -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-slate-400">Total Cards</span>
+                    <span class="text-[11px] font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full">Vault</span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <p id="statCards" class="text-2xl sm:text-3xl font-bold text-white">0</p>
+                    <span id="statUniqueLabel" class="text-xs text-slate-400">0 Unique</span>
+                </div>
+                <div class="space-y-1 pt-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-slate-400">Catalog Completion</span>
+                        <span id="statPercent" class="font-semibold text-indigo-300">0.00%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="statProgressBar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vault Market Value -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-slate-400">Vault Market Value</span>
+                    <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">USD</span>
+                </div>
                 <p id="statValue" class="text-2xl sm:text-3xl font-bold text-emerald-400">$0.00</p>
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 mt-1">Collection Value</p>
+                <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                    <span>Foils: <strong id="statFoilValue" class="text-slate-200">$0.00</strong></span>
+                    <span>Avg: <strong id="statAvgValue" class="text-slate-200">$0.00</strong></span>
+                </div>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
-                <p id="statCards" class="text-2xl sm:text-3xl font-bold text-sky-400">0</p>
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 mt-1">Total Cards Collected</p>
+
+            <!-- For Sale on Store -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-slate-400">For Sale on Store</span>
+                    <span class="text-[11px] font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Live Sync</span>
+                </div>
+                <p class="text-2xl sm:text-3xl font-bold text-white"><span id="statStoreCount">0</span> <span class="text-sm font-medium text-slate-400">Cards</span></p>
+                <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                    <span>Listed Value: <strong id="statStoreValue" class="text-amber-300">$0.00</strong></span>
+                    <a href="/store.html?seller=default" id="statStoreLink" class="text-amber-400 hover:underline font-medium">Open Store →</a>
+                </div>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
-                <p id="statUnique" class="text-2xl sm:text-3xl font-bold text-amber-400">0</p>
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 mt-1">Unique Printings</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
-                <p id="statPercent" class="text-2xl sm:text-3xl font-bold text-indigo-400">0.00%</p>
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 mt-1">Of All Magic Printings</p>
+
+            <!-- Recent Activity -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-slate-400">Recent Activity</span>
+                    <span class="text-[11px] font-semibold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-full">7 Days</span>
+                </div>
+                <p class="text-2xl sm:text-3xl font-bold text-white"><span id="statRecentCount">0</span> <span class="text-sm font-medium text-slate-400">Added</span></p>
+                <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                    <span>Unique Sets: <strong id="statSetCount" class="text-slate-200">0</strong></span>
+                    <span id="statLastUpdated" class="text-slate-500">Just now</span>
+                </div>
             </div>
         </section>
 
@@ -299,6 +386,7 @@
         Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
         Storage: <span id="storageBadge" class="text-amber-400 font-medium">Checking D1...</span>
     </footer>
+    </div> <!-- /#vaultApp -->
 
     <script>
         const STORAGE_KEY = 'mtg_vault_collection_v1';
@@ -322,6 +410,18 @@
         const authPassword = document.getElementById('authPassword');
         const authError = document.getElementById('authError');
 
+        // Landing Auth Gate DOM references
+        const landingGate = document.getElementById('landingGate');
+        const vaultApp = document.getElementById('vaultApp');
+        const landingModeLogin = document.getElementById('landingModeLogin');
+        const landingModeRegister = document.getElementById('landingModeRegister');
+        const landingAuthForm = document.getElementById('landingAuthForm');
+        const landingSellerId = document.getElementById('landingSellerId');
+        const landingDisplayName = document.getElementById('landingDisplayName');
+        const landingPassword = document.getElementById('landingPassword');
+        const landingSubmitBtn = document.getElementById('landingSubmitBtn');
+        const landingAuthError = document.getElementById('landingAuthError');
+
         const importCsvBtn = document.getElementById('importCsvBtn');
         const csvFileInput = document.getElementById('csvFileInput');
         const exportCsvBtn = document.getElementById('exportCsvBtn');
@@ -329,8 +429,17 @@
 
         const statValue = document.getElementById('statValue');
         const statCards = document.getElementById('statCards');
-        const statUnique = document.getElementById('statUnique');
+        const statUniqueLabel = document.getElementById('statUniqueLabel');
         const statPercent = document.getElementById('statPercent');
+        const statProgressBar = document.getElementById('statProgressBar');
+        const statFoilValue = document.getElementById('statFoilValue');
+        const statAvgValue = document.getElementById('statAvgValue');
+        const statStoreCount = document.getElementById('statStoreCount');
+        const statStoreValue = document.getElementById('statStoreValue');
+        const statStoreLink = document.getElementById('statStoreLink');
+        const statRecentCount = document.getElementById('statRecentCount');
+        const statSetCount = document.getElementById('statSetCount');
+        const statLastUpdated = document.getElementById('statLastUpdated');
         const storageBadge = document.getElementById('storageBadge');
         const toastEl = document.getElementById('toast');
 
@@ -416,10 +525,15 @@
 
         function updateAuthUI() {
             storeLink.href = `/store.html?seller=${encodeURIComponent(currentSeller)}`;
+            if (statStoreLink) statStoreLink.href = `/store.html?seller=${encodeURIComponent(currentSeller)}`;
             if (authToken) {
+                landingGate.classList.add('hidden');
+                vaultApp.classList.remove('hidden');
                 authBtn.textContent = `Sign Out (${currentSeller})`;
                 authBtn.className = 'px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold transition';
             } else {
+                landingGate.classList.remove('hidden');
+                vaultApp.classList.add('hidden');
                 authBtn.textContent = 'Sign In';
                 authBtn.className = 'px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition';
             }
@@ -579,20 +693,52 @@
 
         function updateStatsAndSetDropdown() {
             let totalValue = 0;
+            let foilValue = 0;
             let totalCards = 0;
+            let storeCount = 0;
+            let storeValue = 0;
+            let recentCount = 0;
+            const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
             const setCounts = {};
+
             for (const c of collection) {
                 const qty = Number(c.quantity) || 0;
                 const price = Number(c.price_usd) || 0;
                 totalValue += qty * price;
                 totalCards += qty;
+
+                if (c.finish === 'foil' || c.finish === 'etched') {
+                    foilValue += qty * price;
+                }
+                if (c.for_sale) {
+                    storeCount += qty;
+                    const salePrice = c.sale_price !== null && c.sale_price !== undefined ? Number(c.sale_price) : price;
+                    storeValue += qty * (Number.isFinite(salePrice) ? salePrice : price);
+                }
+                if (c.added_at && Date.parse(c.added_at) >= sevenDaysAgo) {
+                    recentCount += qty;
+                }
+
                 const code = (c.set_code || '').toUpperCase();
                 if (code) setCounts[code] = (setCounts[code] || 0) + 1;
             }
+
+            const avgValue = totalCards > 0 ? totalValue / totalCards : 0;
+            const pct = Math.min(100, (collection.length / TOTAL_MAGIC_PRINTINGS) * 100);
+
             statValue.textContent = `$${totalValue.toFixed(2)}`;
+            statFoilValue.textContent = `$${foilValue.toFixed(2)}`;
+            statAvgValue.textContent = `$${avgValue.toFixed(2)}`;
             statCards.textContent = totalCards.toLocaleString();
-            statUnique.textContent = collection.length.toLocaleString();
-            statPercent.textContent = `${((collection.length / TOTAL_MAGIC_PRINTINGS) * 100).toFixed(2)}%`;
+            statUniqueLabel.textContent = `${collection.length.toLocaleString()} Unique`;
+            statPercent.textContent = `${pct.toFixed(2)}%`;
+            statProgressBar.style.width = `${Math.max(pct, collection.length > 0 ? 1 : 0)}%`;
+
+            statStoreCount.textContent = storeCount.toLocaleString();
+            statStoreValue.textContent = `$${storeValue.toFixed(2)}`;
+            statRecentCount.textContent = recentCount.toLocaleString();
+            statSetCount.textContent = Object.keys(setCounts).length.toLocaleString();
+            statLastUpdated.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
             const currentSetVal = setFilterSelect.value;
             const sortedSets = Object.keys(setCounts).sort();
@@ -1068,6 +1214,9 @@
             if (authToken) {
                 authToken = '';
                 localStorage.removeItem(TOKEN_KEY);
+                collection = [];
+                saveCollection();
+                renderCollection();
                 updateAuthUI();
                 showToast('Signed out.', 'info');
             } else {
@@ -1075,6 +1224,59 @@
                 authModal.classList.remove('hidden');
             }
         });
+
+        // --- Landing Gate Auth ---
+        let landingAuthMode = 'login';
+        function setLandingAuthMode(mode) {
+            landingAuthMode = mode;
+            landingAuthError.classList.add('hidden');
+            if (mode === 'login') {
+                landingDisplayName.classList.add('hidden');
+                landingSubmitBtn.textContent = 'Enter Vault';
+                landingModeLogin.className = 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+                landingModeRegister.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+            } else {
+                landingDisplayName.classList.remove('hidden');
+                landingSubmitBtn.textContent = 'Create Vault Account';
+                landingModeRegister.className = 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+                landingModeLogin.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+            }
+        }
+        landingModeLogin.addEventListener('click', () => setLandingAuthMode('login'));
+        landingModeRegister.addEventListener('click', () => setLandingAuthMode('register'));
+        landingAuthForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            landingAuthError.classList.add('hidden');
+            landingSubmitBtn.disabled = true;
+            const endpoint = landingAuthMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        seller_id: landingSellerId.value.trim(),
+                        display_name: landingDisplayName.value.trim(),
+                        password: landingPassword.value
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Authentication failed.');
+                authToken = data.token;
+                currentSeller = data.seller_id;
+                localStorage.setItem(TOKEN_KEY, authToken);
+                localStorage.setItem(SELLER_KEY, currentSeller);
+                landingPassword.value = '';
+                updateAuthUI();
+                showToast(`Signed in as ${currentSeller}!`, 'success');
+                syncFromDb();
+            } catch (err) {
+                landingAuthError.textContent = err.message;
+                landingAuthError.classList.remove('hidden');
+            } finally {
+                landingSubmitBtn.disabled = false;
+            }
+        });
+
         closeAuthBtn.addEventListener('click', () => authModal.classList.add('hidden'));
         authBackdrop.addEventListener('click', () => authModal.classList.add('hidden'));
         authModeLogin.addEventListener('click', () => setAuthMode('login'));
@@ -1112,8 +1314,10 @@
 
         // Initial boot
         updateAuthUI();
-        renderCollection();
-        syncFromDb();
+        if (authToken) {
+            renderCollection();
+            syncFromDb();
+        }
     </script>
 </body>
 </html>
