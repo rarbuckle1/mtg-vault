@@ -514,6 +514,101 @@
                             <tbody id="ordersTableBody" class="divide-y divide-slate-800"></tbody>
                         </table>
                     </div>
+                </div>
+            </section>
+        </div>
+    </main>
+    </div>
+
+    <!-- v2.2.0: Toast Notification Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // v2.4.1: Dedicated Landing / Auth Gate Handler
+        const landingGate = document.getElementById('landingGate');
+        const vaultApp = document.getElementById('vaultApp');
+        const landingAuthForm = document.getElementById('landingAuthForm');
+        const landingModeLogin = document.getElementById('landingModeLogin');
+        const landingModeRegister = document.getElementById('landingModeRegister');
+        const landingSellerId = document.getElementById('landingSellerId');
+        const landingDisplayName = document.getElementById('landingDisplayName');
+        const landingPassword = document.getElementById('landingPassword');
+        const landingSubmitBtn = document.getElementById('landingSubmitBtn');
+        const landingAuthError = document.getElementById('landingAuthError');
+        let landingAuthMode = 'login';
+
+        function setLandingMode(mode) {
+            landingAuthMode = mode;
+            const isReg = mode === 'register';
+            if (landingDisplayName) landingDisplayName.classList.toggle('hidden', !isReg);
+            if (landingSubmitBtn) landingSubmitBtn.textContent = isReg ? 'Create Vault Account' : 'Enter Vault';
+            if (landingModeLogin) {
+                landingModeLogin.className = !isReg
+                    ? 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
+                    : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+            }
+            if (landingModeRegister) {
+                landingModeRegister.className = isReg
+                    ? 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
+                    : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+            }
+            if (landingAuthError) landingAuthError.classList.add('hidden');
+        }
+
+        if (landingModeLogin) landingModeLogin.addEventListener('click', () => setLandingMode('login'));
+        if (landingModeRegister) landingModeRegister.addEventListener('click', () => setLandingMode('register'));
+
+        if (landingAuthForm) {
+            landingAuthForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (landingAuthError) landingAuthError.classList.add('hidden');
+                const sellerId = (landingSellerId?.value || '').trim().toLowerCase();
+                const password = landingPassword?.value || '';
+                const displayName = (landingDisplayName?.value || '').trim() || sellerId;
+                if (!sellerId || password.length < 4) {
+                    if (landingAuthError) {
+                        landingAuthError.textContent = 'Enter a Seller ID and a password (at least 4 characters).';
+                        landingAuthError.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                landingSubmitBtn.disabled = true;
+                landingSubmitBtn.textContent = landingAuthMode === 'register' ? 'Creating Account...' : 'Signing In...';
+                try {
+                    const endpoint = landingAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ seller: sellerId, password, display_name: displayName })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Authentication failed.');
+
+                    localStorage.setItem('mtg_vault_token', data.token);
+                    localStorage.setItem('mtg_vault_seller', data.seller || sellerId);
+                    localStorage.setItem('mtg_vault_display_name', data.display_name || displayName);
+
+                    const authBtnEl = document.getElementById('authBtn');
+                    if (authBtnEl) authBtnEl.textContent = `${data.display_name || displayName} (Sign Out)`;
+                    syncStoreLinks(data.seller || sellerId);
+
+                    landingGate.classList.add('hidden');
+                    vaultApp.classList.remove('hidden');
+                    showToast(`Welcome back, ${data.display_name || displayName}!`, 'success');
+                    if (typeof loadCollection === 'function') loadCollection();
+                } catch (err) {
+                    if (landingAuthError) {
+                        landingAuthError.textContent = err.message;
+                        landingAuthError.classList.remove('hidden');
+                    }
+                } finally {
+                    landingSubmitBtn.disabled = false;
+                    landingSubmitBtn.textContent = landingAuthMode === 'register' ? 'Create Vault Account' : 'Enter Vault';
+                }
+            });
+        }
+
         // v2.4.0: Format daily price trend badge (↑ green / ↓ red)
         function formatPriceTrend(card) {
             const curr = Number(card.price_usd) || 0;
@@ -573,6 +668,20 @@
                 }
                 temp.remove();
             });
+        }
+
+        // v2.2.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs)
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) || '';
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+            if (e.key === '/' && !isTyping) {
+                e.preventDefault();
+                const si = document.getElementById('searchInput');
+                if (si) si.focus();
+            } else if (e.key === 'Escape' && isTyping) {
+                e.target.blur();
+            }
+        });
         }
 
         // v2.2.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs)
