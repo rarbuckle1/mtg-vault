@@ -158,16 +158,16 @@
                     <span>Unique Sets: <strong id="statSetCount" class="text-slate-200">0</strong></span>
                     <span id="statLastUpdated" class="text-slate-500">Just now</span>
                 </div>
-            </div>
-        </section>
-
-        <!-- Mode Tabs: Search Scryfall vs Camera Scan -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
-            <button id="tabSearchBtn" type="button" class="py-2.5 rounded-xl text-sm font-semibold bg-amber-500 text-slate-950 transition">
+        <!-- Mode Tabs: Search Scryfall vs Camera Scan vs Add Product -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
+            <button id="tabSearchBtn" type="button" class="py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 transition">
                 🔍 Search Scryfall
             </button>
-            <button id="tabScannerBtn" type="button" class="py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+            <button id="tabScannerBtn" type="button" class="py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
                 📷 Camera Scan
+            </button>
+            <button id="tabSealedBtn" type="button" class="py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+                📦 Add Sealed / Product
             </button>
         </div>
 
@@ -210,6 +210,58 @@
                 <canvas id="cameraCanvas" class="hidden"></canvas>
             </div>
             <p id="scanStatus" class="text-xs text-center text-slate-400"></p>
+        </section>
+
+        <!-- Add Sealed Product / Accessories Panel -->
+        <section id="sealedPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div>
+                <h2 class="text-base font-semibold text-white">Add Sealed Product, Accessory, or Lot</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Add booster boxes, bundles, commander decks, sleeves, or lots straight to your Vault &amp; Storefront.</p>
+            </div>
+            <form id="sealedForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="sm:col-span-2">
+                    <label for="sealedName" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Product Name *</label>
+                    <input id="sealedName" type="text" required placeholder="e.g., Modern Horizons 3 Play Booster Box" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+                <div>
+                    <label for="sealedCategory" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Category *</label>
+                    <select id="sealedCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="sealed">Sealed Product</option>
+                        <option value="accessories">Accessories</option>
+                        <option value="lots">Lots &amp; Collections</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="sealedSetCode" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Set Code</label>
+                    <input id="sealedSetCode" type="text" placeholder="e.g., MH3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white uppercase placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+                <div>
+                    <label for="sealedSetName" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Set / Expansion Name</label>
+                    <input id="sealedSetName" type="text" placeholder="e.g., Modern Horizons 3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+                <div>
+                    <label for="sealedPrice" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Price (USD) *</label>
+                    <input id="sealedPrice" type="number" step="0.01" min="0" required placeholder="249.99" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+                <div>
+                    <label for="sealedQty" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Quantity *</label>
+                    <input id="sealedQty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+                <div>
+                    <label for="sealedImage" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Image URL (optional)</label>
+                    <input id="sealedImage" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+                <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                        <input id="sealedForSale" type="checkbox" checked class="accent-amber-500 rounded w-4 h-4" />
+                        <span>Immediately list for sale on my Storefront</span>
+                    </label>
+                    <button id="sealedSubmitBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+                        + Save Product to Vault
+                    </button>
+                </div>
+            </form>
+            <p id="sealedStatus" class="hidden text-xs text-center"></p>
         </section>
 
         <!-- Saved Collection Section with Faceted Sidebar -->
@@ -541,4 +593,113 @@
                 if (authBtnEl) authBtnEl.textContent = `${displayName} (Sign Out)`;
             }
         })();
+
+        // Mode Tab Switching (Search Scryfall / Camera Scan / Add Sealed)
+        const tabSearchBtn = document.getElementById('tabSearchBtn');
+        const tabScannerBtn = document.getElementById('tabScannerBtn');
+        const tabSealedBtn = document.getElementById('tabSealedBtn');
+        const searchPanel = document.getElementById('searchPanel');
+        const scannerPanel = document.getElementById('scannerPanel');
+        const sealedPanel = document.getElementById('sealedPanel');
+
+        function setInputMode(mode) {
+            const activeCls = 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 transition';
+            const idleCls = 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition';
+
+            if (tabSearchBtn) tabSearchBtn.className = mode === 'search' ? activeCls : idleCls;
+            if (tabScannerBtn) tabScannerBtn.className = mode === 'scanner' ? activeCls : idleCls;
+            if (tabSealedBtn) tabSealedBtn.className = mode === 'sealed' ? activeCls : idleCls;
+
+            if (searchPanel) searchPanel.classList.toggle('hidden', mode !== 'search');
+            if (scannerPanel) scannerPanel.classList.toggle('hidden', mode !== 'scanner');
+            if (sealedPanel) sealedPanel.classList.toggle('hidden', mode !== 'sealed');
+        }
+
+        if (tabSearchBtn) tabSearchBtn.addEventListener('click', () => setInputMode('search'));
+        if (tabScannerBtn) tabScannerBtn.addEventListener('click', () => setInputMode('scanner'));
+        if (tabSealedBtn) tabSealedBtn.addEventListener('click', () => setInputMode('sealed'));
+
+        // Add Sealed Product / Accessory / Lot Form Submit Handler
+        const sealedForm = document.getElementById('sealedForm');
+        const sealedStatus = document.getElementById('sealedStatus');
+        const sealedSubmitBtn = document.getElementById('sealedSubmitBtn');
+
+        if (sealedForm) {
+            sealedForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                sealedStatus.classList.add('hidden');
+
+                const token = localStorage.getItem('mtg_vault_token');
+                if (!token) {
+                    sealedStatus.textContent = 'Please sign in first to add products.';
+                    sealedStatus.className = 'text-xs text-center text-rose-400';
+                    return;
+                }
+
+                const name = document.getElementById('sealedName').value.trim();
+                const category = document.getElementById('sealedCategory').value;
+                const set_code = (document.getElementById('sealedSetCode').value.trim() || 'SEALED').toUpperCase();
+                const set_name = document.getElementById('sealedSetName').value.trim() || set_code;
+                const price_usd = Math.max(0, parseFloat(document.getElementById('sealedPrice').value) || 0);
+                const quantity = Math.max(1, parseInt(document.getElementById('sealedQty').value, 10) || 1);
+                const image_url = document.getElementById('sealedImage').value.trim() ||
+                    `https://placehold.co/336x468/1e293b/fbbf24?text=${encodeURIComponent(name.slice(0, 18))}`;
+                const for_sale = document.getElementById('sealedForSale').checked ? 1 : 0;
+
+                const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32);
+                const key = `${category}-${set_code.toLowerCase()}-${slug}-${Date.now()}`;
+
+                const payload = {
+                    key,
+                    scryfall_id: key,
+                    name,
+                    set_code,
+                    set_name,
+                    collector_number: category.toUpperCase(),
+                    finish: 'nonfoil',
+                    quantity,
+                    price_usd,
+                    sale_price: for_sale ? price_usd : null,
+                    for_sale,
+                    condition: 'NM',
+                    category,
+                    colors: 'C',
+                    image_url,
+                    added_at: new Date().toISOString()
+                };
+
+                sealedSubmitBtn.disabled = true;
+                sealedSubmitBtn.textContent = 'Saving...';
+
+                try {
+                    const res = await fetch('/api/cards', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Could not save product.');
+
+                    sealedForm.reset();
+                    document.getElementById('sealedQty').value = 1;
+                    document.getElementById('sealedForSale').checked = true;
+
+                    sealedStatus.textContent = `Saved "${name}" to your Vault${for_sale ? ' and listed it on your Store!' : '!'}`;
+                    sealedStatus.className = 'text-xs text-center text-emerald-400';
+
+                    if (typeof loadCollection === 'function') {
+                        loadCollection();
+                    }
+                } catch (err) {
+                    sealedStatus.textContent = err.message;
+                    sealedStatus.className = 'text-xs text-center text-rose-400';
+                } finally {
+                    sealedSubmitBtn.disabled = false;
+                    sealedSubmitBtn.textContent = '+ Save Product to Vault';
+                }
+            });
+        }
     </script>
