@@ -479,6 +479,122 @@
                                     <th class="px-4 py-3 text-right">Collected / Total</th>
                                     <th class="px-4 py-3">Release Date</th>
                                     <th class="px-4 py-3">Type</th>
+                                    <th class="px-4 py-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="setsTableBody" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Orders View Container (v1.9.0) -->
+                <div id="ordersViewContainer" class="hidden space-y-4">
+                    <div class="flex items-center justify-between">
+                        <p id="ordersStatusText" class="text-xs text-slate-400">Loading orders...</p>
+                        <button id="refreshOrdersBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">↻ Refresh</button>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-950/70 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-3">Date</th>
+                                    <th class="px-4 py-3">Buyer</th>
+                                    <th class="px-4 py-3">Shipping Address</th>
+                                    <th class="px-4 py-3">Items</th>
+                                    <th class="px-4 py-3 text-right">Total</th>
+                                    <th class="px-4 py-3 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+    </div>
+
+    <script>
+        // v2.1.1: Landing Auth Gate (Sign In / Create Account)
+        const landingGate = document.getElementById('landingGate');
+        const vaultApp = document.getElementById('vaultApp');
+        const landingModeLogin = document.getElementById('landingModeLogin');
+        const landingModeRegister = document.getElementById('landingModeRegister');
+        const landingAuthForm = document.getElementById('landingAuthForm');
+        const landingSellerId = document.getElementById('landingSellerId');
+        const landingDisplayName = document.getElementById('landingDisplayName');
+        const landingPassword = document.getElementById('landingPassword');
+        const landingSubmitBtn = document.getElementById('landingSubmitBtn');
+        const landingAuthError = document.getElementById('landingAuthError');
+        let landingMode = 'login';
+
+        function setLandingMode(mode) {
+            landingMode = mode;
+            const isRegister = mode === 'register';
+            if (landingModeLogin) {
+                landingModeLogin.className = !isRegister
+                    ? 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
+                    : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+            }
+            if (landingModeRegister) {
+                landingModeRegister.className = isRegister
+                    ? 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
+                    : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+            }
+            if (landingDisplayName) landingDisplayName.classList.toggle('hidden', !isRegister);
+            if (landingSubmitBtn) landingSubmitBtn.textContent = isRegister ? 'Create Account & Enter Vault' : 'Enter Vault';
+            if (landingAuthError) landingAuthError.classList.add('hidden');
+        }
+
+        if (landingModeLogin) landingModeLogin.addEventListener('click', () => setLandingMode('login'));
+        if (landingModeRegister) landingModeRegister.addEventListener('click', () => setLandingMode('register'));
+
+        if (landingAuthForm) {
+            landingAuthForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const seller_id = (landingSellerId?.value || '').trim().toLowerCase();
+                const password = landingPassword?.value || '';
+                const display_name = (landingDisplayName?.value || '').trim();
+
+                if (landingAuthError) landingAuthError.classList.add('hidden');
+                if (landingSubmitBtn) {
+                    landingSubmitBtn.disabled = true;
+                    landingSubmitBtn.textContent = landingMode === 'register' ? 'Creating account...' : 'Signing in...';
+                }
+
+                try {
+                    const endpoint = landingMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ seller_id, password, display_name })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Authentication failed.');
+
+                    localStorage.setItem('mtg_vault_token', data.token);
+                    localStorage.setItem('mtg_vault_seller', data.seller_id);
+                    localStorage.setItem('mtg_vault_display_name', data.display_name || data.seller_id);
+
+                    const authBtnEl = document.getElementById('authBtn');
+                    if (authBtnEl) authBtnEl.textContent = `${data.display_name || data.seller_id} (Sign Out)`;
+
+                    landingGate.classList.add('hidden');
+                    vaultApp.classList.remove('hidden');
+                } catch (err) {
+                    if (landingAuthError) {
+                        landingAuthError.textContent = err.message;
+                        landingAuthError.classList.remove('hidden');
+                    }
+                } finally {
+                    if (landingSubmitBtn) {
+                        landingSubmitBtn.disabled = false;
+                        landingSubmitBtn.textContent = landingMode === 'register' ? 'Create Account & Enter Vault' : 'Enter Vault';
+                    }
+                }
+            });
+        }
+
         // Mode Tab Switching (Search Scryfall / Camera Scan / Add Sealed / Decklist Import)
         const tabSearchBtn = document.getElementById('tabSearchBtn');
         const tabScannerBtn = document.getElementById('tabScannerBtn');
@@ -641,34 +757,6 @@
                 if (authBtnEl) authBtnEl.textContent = `${displayName} (Sign Out)`;
             }
         })();
-
-        // Mode Tab Switching (Search Scryfall / Camera Scan / Add Sealed)
-        const tabSearchBtn = document.getElementById('tabSearchBtn');
-        const tabScannerBtn = document.getElementById('tabScannerBtn');
-        const tabSealedBtn = document.getElementById('tabSealedBtn');
-        const searchPanel = document.getElementById('searchPanel');
-        const scannerPanel = document.getElementById('scannerPanel');
-        const sealedPanel = document.getElementById('sealedPanel');
-
-        function setInputMode(mode) {
-            const activeCls = 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 transition';
-            const idleCls = 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition';
-
-            if (tabSearchBtn) tabSearchBtn.className = mode === 'search' ? activeCls : idleCls;
-            if (tabScannerBtn) tabScannerBtn.className = mode === 'scanner' ? activeCls : idleCls;
-            if (tabSealedBtn) tabSealedBtn.className = mode === 'sealed' ? activeCls : idleCls;
-
-            if (searchPanel) searchPanel.classList.toggle('hidden', mode !== 'search');
-            if (scannerPanel) scannerPanel.classList.toggle('hidden', mode !== 'scanner');
-            if (sealedPanel) sealedPanel.classList.toggle('hidden', mode !== 'sealed');
-        }
-
-        if (tabSearchBtn) tabSearchBtn.addEventListener('click', () => setInputMode('search'));
-        if (tabScannerBtn) tabScannerBtn.addEventListener('click', () => setInputMode('scanner'));
-        if (tabSealedBtn) tabSealedBtn.addEventListener('click', () => {
-            setInputMode('sealed');
-            if (typeof loadSealedGroups === 'function') loadSealedGroups();
-        });
 
         // Keyless Sealed Product Search (TCGCSV -> Auto Market Price)
         const sealedGroupSelect = document.getElementById('sealedGroupSelect');
