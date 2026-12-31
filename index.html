@@ -212,19 +212,116 @@
             <p id="scanStatus" class="text-xs text-center text-slate-400"></p>
         </section>
 
-        <!-- Saved Collection Section -->
-        <section class="space-y-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h2 class="text-lg font-semibold text-white">Your Saved Collection</h2>
-                    <!-- View Cards / View Sets Mode Switcher -->
-                    <div class="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
-                        <button id="viewCardsTab" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition">
-                            Cards
-                        </button>
-                        <button id="viewSetsTab" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
-                            Browse Sets
-                        </button>
+        <!-- Saved Collection Section with Faceted Sidebar -->
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- Mobile Filter Toggle -->
+            <button id="mobileVaultFilterBtn" type="button" class="lg:hidden w-full py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-white flex items-center justify-between">
+                <span>Search Options &amp; Filters</span>
+                <span class="text-xs text-amber-400">Show / Hide</span>
+            </button>
+
+            <!-- Left Faceted Search Sidebar -->
+            <aside id="vaultSidebar" class="hidden lg:block w-full lg:w-64 shrink-0 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-5 h-fit">
+                <!-- View Mode Switcher -->
+                <div class="flex gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button id="sidebarViewCards" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">Cards</button>
+                    <button id="sidebarViewSets" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Sets</button>
+                </div>
+
+                <button id="resetVaultFiltersBtn" type="button" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+                    ↺ Reset Search
+                </button>
+
+                <!-- Search Name & Set Code -->
+                <div class="space-y-3 pt-2 border-t border-slate-800">
+                    <div>
+                        <label for="filterInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Card Name</label>
+                        <input id="filterInput" type="text" placeholder="Search card name..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                    </div>
+                    <div>
+                        <label for="setCodeInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Set Code</label>
+                        <input id="setCodeInput" type="text" placeholder="e.g., MH3, LTR, SLD..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                    </div>
+                    <div>
+                        <label for="setFilterSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Saved Sets</label>
+                        <select id="setFilterSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="all">All Sets (0)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Color Chips -->
+                <div class="space-y-2 pt-3 border-t border-slate-800">
+                    <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Color</h3>
+                    <div id="vaultColorChips" class="flex flex-wrap gap-1.5">
+                        <button type="button" data-color="W" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-700 text-slate-300 hover:border-amber-400 transition">W</button>
+                        <button type="button" data-color="U" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-700 text-slate-300 hover:border-sky-400 transition">U</button>
+                        <button type="button" data-color="B" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-700 text-slate-300 hover:border-slate-400 transition">B</button>
+                        <button type="button" data-color="R" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-700 text-slate-300 hover:border-rose-400 transition">R</button>
+                        <button type="button" data-color="G" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-700 text-slate-300 hover:border-emerald-400 transition">G</button>
+                        <button type="button" data-color="M" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-700 text-slate-300 hover:border-amber-400 transition">Multi</button>
+                        <button type="button" data-color="C" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-700 text-slate-300 hover:border-slate-400 transition">C</button>
+                        <button type="button" data-color="Land" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-700 text-slate-300 hover:border-emerald-400 transition">Land</button>
+                    </div>
+                </div>
+
+                <!-- Finish & Condition Filters -->
+                <div class="space-y-3 pt-3 border-t border-slate-800">
+                    <div>
+                        <label for="finishFilterSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Finish</label>
+                        <select id="finishFilterSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="all">All Finishes</option>
+                            <option value="nonfoil">Nonfoil</option>
+                            <option value="foil">Foil</option>
+                            <option value="etched">Etched Foil</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="conditionFilterSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Condition</label>
+                        <select id="conditionFilterSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="all">All Conditions</option>
+                            <option value="NM">Near Mint (NM)</option>
+                            <option value="LP">Lightly Played (LP)</option>
+                            <option value="MP">Moderately Played (MP)</option>
+                            <option value="HP">Heavily Played (HP)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="tierFilterSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Value Tier</label>
+                        <select id="tierFilterSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="all">All Values</option>
+                            <option value="money">Money ($20+)</option>
+                            <option value="mid">Mid-Range ($1–$19.99)</option>
+                            <option value="bulk">Bulk (&lt;$1)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="sortSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Sort By</label>
+                        <select id="sortSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="recent">Recently Added</option>
+                            <option value="price_desc">Highest Value</option>
+                            <option value="price_asc">Lowest Value</option>
+                            <option value="qty_desc">Most Collected</option>
+                            <option value="name_asc">Name (A–Z)</option>
+                        </select>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Collection Content -->
+            <section class="flex-1 min-w-0 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 class="text-lg font-semibold text-white">Your Saved Collection</h2>
+                        <!-- View Cards / View Sets Mode Switcher -->
+                        <div class="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
+                            <button id="viewCardsTab" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition">
+                                Cards
+                            </button>
+                            <button id="viewSetsTab" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+                                Browse Sets
+                            </button>
+                        </div>
                     </div>
                     <!-- Grid / Table Layout Toggle -->
                     <div class="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
@@ -236,106 +333,9 @@
                         </button>
                     </div>
                 </div>
-                <div id="cardsControls" class="flex flex-wrap items-center gap-2">
-                    <input
-                        id="filterInput"
-                        type="text"
-                        placeholder="Search name or set..."
-                        class="w-full sm:w-48 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
-                    <select id="setFilterSelect" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="all">All Sets (0)</option>
-                    </select>
-                    <select id="tierFilterSelect" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="all">All Values</option>
-                        <option value="money">Money ($20+)</option>
-                        <option value="mid">Mid-Range ($1–$19.99)</option>
-                        <option value="bulk">Bulk (&lt;$1)</option>
-                    </select>
-                    <select id="sortSelect" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="recent">Sort: Recently Added</option>
-                        <option value="price_desc">Sort: Highest Value</option>
-                        <option value="price_asc">Sort: Lowest Value</option>
-                        <option value="qty_desc">Sort: Most Collected</option>
-                        <option value="name_asc">Sort: Name (A–Z)</option>
-                    </select>
-                </div>
-            </div>
 
-            <!-- Saved Cards View Container -->
-            <div id="cardsViewContainer" class="space-y-4">
-                <!-- Empty State -->
-                <div id="emptyState" class="bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl p-10 text-center">
-                    <p class="text-slate-300 font-medium">Your collection is empty right now.</p>
-                    <p class="text-sm text-slate-500 mt-1">Use the Scryfall search bar above to look up a card and add it to your collection.</p>
-                </div>
-
-                <!-- Collection Card Grid -->
-                <div id="collectionGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
-
-                <!-- Collection Card Table -->
-                <div id="collectionTableWrap" class="hidden overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
-                    <table class="w-full text-left text-sm">
-                        <thead class="bg-slate-950/70 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
-                            <tr>
-                                <th class="px-4 py-3">Card</th>
-                                <th class="px-4 py-3">Set</th>
-                                <th class="px-4 py-3">Finish</th>
-                                <th class="px-4 py-3 text-right">Price</th>
-                                <th class="px-4 py-3 text-center">Qty</th>
-                                <th class="px-4 py-3 text-right">Store</th>
-                            </tr>
-                        </thead>
-                        <tbody id="collectionTableBody" class="divide-y divide-slate-800"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Browse All Magic Sets View Container -->
-            <div id="setsViewContainer" class="hidden space-y-4">
-                <!-- Set Filters & Pagination Controls -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center gap-3">
-                    <input
-                        id="setSearchInput"
-                        type="text"
-                        placeholder="Search by set name or code (e.g., sld, dsk)..."
-                        class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
-                    <select id="setTypeFilter" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="all">All Set Types</option>
-                        <option value="expansion">Expansion</option>
-                        <option value="core">Core</option>
-                        <option value="commander">Commander</option>
-                        <option value="masters">Masters</option>
-                        <option value="draft_innovation">Draft Innovation</option>
-                        <option value="box">Secret Lair / Box</option>
-                        <option value="promo">Promo</option>
-                        <option value="token">Token</option>
-                    </select>
-                    <select id="setSortSelect" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="date_desc">Release Date (Newest)</option>
-                        <option value="date_asc">Release Date (Oldest)</option>
-                        <option value="name_asc">Name (A–Z)</option>
-                        <option value="cards_desc">Most Cards</option>
-                    </select>
-                    <select id="setPageSize" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="20">20 / page</option>
-                        <option value="50">50 / page</option>
-                    </select>
-                </div>
-
-                <!-- Pagination Bar -->
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-                    <span id="setsStatusText">Loading sets from Scryfall...</span>
-                    <div class="flex items-center gap-2">
-                        <button id="setsPrevBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 disabled:opacity-40">← Prev</button>
-                        <span id="setsPageLabel" class="font-medium text-white">Page 1</span>
-                        <button id="setsNextBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 disabled:opacity-40">Next →</button>
-                    </div>
-                </div>
-
-                <!-- Sets Table View -->
-                <div id="setsTableWrap" class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
+                <!-- Saved Cards View Container -->
+                <div id="cardsViewContainer" class="space-y-4">
                     <table class="w-full text-left text-sm">
                         <thead class="bg-slate-950/70 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
                             <tr>
@@ -349,11 +349,11 @@
                         <tbody id="setsTableBody" class="divide-y divide-slate-800"></tbody>
                     </table>
                 </div>
-
-                <!-- Sets Grid View -->
-                <div id="setsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
-            </div>
-        </section>
+                    <!-- Sets Grid View -->
+                    <div id="setsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </section>
+        </div>
     </main>
 
     <!-- Auth Modal (Sign In / Register Seller) -->
@@ -462,9 +462,18 @@
         const scanStatus = document.getElementById('scanStatus');
 
         const filterInput = document.getElementById('filterInput');
+        const setCodeInput = document.getElementById('setCodeInput');
         const setFilterSelect = document.getElementById('setFilterSelect');
+        const finishFilterSelect = document.getElementById('finishFilterSelect');
+        const conditionFilterSelect = document.getElementById('conditionFilterSelect');
         const tierFilterSelect = document.getElementById('tierFilterSelect');
         const sortSelect = document.getElementById('sortSelect');
+        const vaultColorChips = document.getElementById('vaultColorChips');
+        const resetVaultFiltersBtn = document.getElementById('resetVaultFiltersBtn');
+        const mobileVaultFilterBtn = document.getElementById('mobileVaultFilterBtn');
+        const vaultSidebar = document.getElementById('vaultSidebar');
+        const sidebarViewCards = document.getElementById('sidebarViewCards');
+        const sidebarViewSets = document.getElementById('sidebarViewSets');
         const emptyState = document.getElementById('emptyState');
         const collectionGrid = document.getElementById('collectionGrid');
         const collectionTableWrap = document.getElementById('collectionTableWrap');
@@ -475,7 +484,6 @@
         const viewSetsTab = document.getElementById('viewSetsTab');
         const layoutGridBtn = document.getElementById('layoutGridBtn');
         const layoutTableBtn = document.getElementById('layoutTableBtn');
-        const cardsControls = document.getElementById('cardsControls');
         const cardsViewContainer = document.getElementById('cardsViewContainer');
         const setsViewContainer = document.getElementById('setsViewContainer');
         const setSearchInput = document.getElementById('setSearchInput');
@@ -500,6 +508,7 @@
         let currentSeller = localStorage.getItem(SELLER_KEY) || 'default';
         let activeView = 'cards';      // 'cards' | 'sets'
         let activeLayout = 'grid';     // 'grid' | 'table'
+        let selectedColors = [];
         let allSets = [];
         let setsLoaded = false;
         let setsPage = 1;
@@ -750,22 +759,40 @@
         function renderCollection() {
             updateStatsAndSetDropdown();
             const q = (filterInput.value || '').trim().toLowerCase();
+            const codeQ = (setCodeInput.value || '').trim().toLowerCase();
             const setVal = setFilterSelect.value;
+            const finishVal = finishFilterSelect.value;
+            const condVal = conditionFilterSelect.value;
             const tierVal = tierFilterSelect.value;
             const sortVal = sortSelect.value;
 
             let filtered = collection.filter(card => {
                 const matchesQ = !q ||
                     (card.name || '').toLowerCase().includes(q) ||
-                    (card.set_code || '').toLowerCase().includes(q) ||
                     (card.set_name || '').toLowerCase().includes(q);
+                const matchesCode = !codeQ || (card.set_code || '').toLowerCase().includes(codeQ);
                 const matchesSet = setVal === 'all' || (card.set_code || '').toUpperCase() === setVal;
+                const matchesFinish = finishVal === 'all' || (card.finish || 'nonfoil') === finishVal;
+                const matchesCond = condVal === 'all' || (card.condition || 'NM').toUpperCase() === condVal;
                 const price = Number(card.price_usd) || 0;
                 const matchesTier = tierVal === 'all' ||
                     (tierVal === 'money' && price >= 20) ||
                     (tierVal === 'mid' && price >= 1 && price < 20) ||
                     (tierVal === 'bulk' && price < 1);
-                return matchesQ && matchesSet && matchesTier;
+
+                let matchesColor = true;
+                if (selectedColors.length > 0) {
+                    const raw = String(card.colors || '').trim();
+                    if (raw === 'Land') matchesColor = selectedColors.includes('Land');
+                    else if (raw === 'C' || !raw) matchesColor = selectedColors.includes('C');
+                    else {
+                        const cols = raw.split(',').map(s => s.trim()).filter(Boolean);
+                        matchesColor = (selectedColors.includes('M') && cols.length > 1) ||
+                            selectedColors.some(c => cols.includes(c));
+                    }
+                }
+
+                return matchesQ && matchesCode && matchesSet && matchesFinish && matchesCond && matchesTier && matchesColor;
             });
 
             if (sortVal === 'price_desc') filtered.sort((a, b) => (Number(b.price_usd) || 0) - (Number(a.price_usd) || 0));
@@ -1027,69 +1054,66 @@
                             ${s.icon_svg_uri ? `<img src="${escapeHtml(s.icon_svg_uri)}" class="w-7 h-7 invert opacity-90 shrink-0" />` : ''}
                             <div class="min-w-0">
                                 <h3 class="font-semibold text-sm text-white truncate" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</h3>
-                                <p class="text-xs text-slate-400 uppercase">${escapeHtml(s.code)} • ${escapeHtml(s.released_at || '—')}</p>
-                            </div>
-                        </div>
-                        <div class="mt-auto flex items-center justify-between text-xs pt-2 border-t border-slate-800">
-                            <span class="text-slate-400 capitalize">${escapeHtml((s.set_type || '').replace(/_/g, ' '))}</span>
-                            <span><strong class="${own > 0 ? 'text-emerald-400' : 'text-slate-300'}">${own}</strong> / ${s.card_count || 0}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+        function setActiveView(view) {
+            activeView = view;
+            if (view === 'cards') {
+                viewCardsTab.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
+                viewSetsTab.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
+                sidebarViewCards.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+                sidebarViewSets.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+                cardsViewContainer.classList.remove('hidden');
+                setsViewContainer.classList.add('hidden');
+                renderCollection();
+            } else {
+                viewSetsTab.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
+                viewCardsTab.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
+                sidebarViewSets.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+                sidebarViewCards.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+                cardsViewContainer.classList.add('hidden');
+                setsViewContainer.classList.remove('hidden');
+                loadSetsIfNeeded();
+                renderSets();
+            }
         }
 
-        function openSetInSearch(code) {
-            if (!code) return;
-            searchInput.value = `set:${code.toLowerCase()}`;
-            searchPanel.classList.remove('hidden');
-            scannerPanel.classList.add('hidden');
-            searchForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            searchForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-        }
+        viewCardsTab.addEventListener('click', () => setActiveView('cards'));
+        viewSetsTab.addEventListener('click', () => setActiveView('sets'));
+        sidebarViewCards.addEventListener('click', () => setActiveView('cards'));
+        sidebarViewSets.addEventListener('click', () => setActiveView('sets'));
+        mobileVaultFilterBtn.addEventListener('click', () => vaultSidebar.classList.toggle('hidden'));
 
-        setsTableBody.addEventListener('click', (e) => {
-            const el = e.target.closest('[data-open-set]');
-            if (el) openSetInSearch(el.getAttribute('data-open-set'));
-        });
-        setsGrid.addEventListener('click', (e) => {
-            const el = e.target.closest('[data-open-set]');
-            if (el) openSetInSearch(el.getAttribute('data-open-set'));
-        });
-
-        // --- Tab & Layout Toggles ---
-        tabSearchBtn.addEventListener('click', () => {
-            searchPanel.classList.remove('hidden');
-            scannerPanel.classList.add('hidden');
-            tabSearchBtn.className = 'py-2.5 rounded-xl text-sm font-semibold bg-amber-500 text-slate-950 transition';
-            tabScannerBtn.className = 'py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition';
-        });
-        tabScannerBtn.addEventListener('click', () => {
-            searchPanel.classList.add('hidden');
-            scannerPanel.classList.remove('hidden');
-            tabScannerBtn.className = 'py-2.5 rounded-xl text-sm font-semibold bg-amber-500 text-slate-950 transition';
-            tabSearchBtn.className = 'py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition';
-        });
-
-        viewCardsTab.addEventListener('click', () => {
-            activeView = 'cards';
-            viewCardsTab.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
-            viewSetsTab.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
-            cardsViewContainer.classList.remove('hidden');
-            cardsControls.classList.remove('hidden');
-            setsViewContainer.classList.add('hidden');
+        vaultColorChips.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-color]');
+            if (!btn) return;
+            const c = btn.getAttribute('data-color');
+            if (selectedColors.includes(c)) {
+                selectedColors = selectedColors.filter(x => x !== c);
+                btn.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-500');
+                btn.classList.add('bg-slate-950', 'text-slate-300', 'border-slate-700');
+            } else {
+                selectedColors.push(c);
+                btn.classList.remove('bg-slate-950', 'text-slate-300', 'border-slate-700');
+                btn.classList.add('bg-amber-500', 'text-slate-950', 'border-amber-500');
+            }
             renderCollection();
         });
-        viewSetsTab.addEventListener('click', () => {
-            activeView = 'sets';
-            viewSetsTab.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
-            viewCardsTab.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
-            cardsViewContainer.classList.add('hidden');
-            cardsControls.classList.add('hidden');
-            setsViewContainer.classList.remove('hidden');
-            loadSetsIfNeeded();
-            renderSets();
+
+        resetVaultFiltersBtn.addEventListener('click', () => {
+            filterInput.value = '';
+            setCodeInput.value = '';
+            setFilterSelect.value = 'all';
+            finishFilterSelect.value = 'all';
+            conditionFilterSelect.value = 'all';
+            tierFilterSelect.value = 'all';
+            sortSelect.value = 'recent';
+            selectedColors = [];
+            vaultColorChips.querySelectorAll('button').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-500');
+                btn.classList.add('bg-slate-950', 'text-slate-300', 'border-slate-700');
+            });
+            renderCollection();
         });
+
         layoutGridBtn.addEventListener('click', () => {
             activeLayout = 'grid';
             layoutGridBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 text-white transition';
@@ -1104,7 +1128,10 @@
         });
 
         filterInput.addEventListener('input', renderCollection);
+        setCodeInput.addEventListener('input', renderCollection);
         setFilterSelect.addEventListener('change', renderCollection);
+        finishFilterSelect.addEventListener('change', renderCollection);
+        conditionFilterSelect.addEventListener('change', renderCollection);
         tierFilterSelect.addEventListener('change', renderCollection);
         sortSelect.addEventListener('change', renderCollection);
         setSearchInput.addEventListener('input', () => { setsPage = 1; renderSets(); });
