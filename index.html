@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.6.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.7.1</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -392,16 +392,25 @@
                             <button id="viewOrdersTab" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
                                 Orders
                             </button>
+                            <button id="viewAnalyticsTab" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+                                Analytics
+                            </button>
                         </div>
                     </div>
-                    <!-- Grid / Table Layout Toggle -->
-                    <div class="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
-                        <button id="layoutGridBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 text-white transition" title="Grid View">
-                            Grid
-                        </button>
-                        <button id="layoutTableBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition" title="Table View">
-                            Table
-                        </button>
+                    <!-- Hide Bulk & Grid / Table Layout Toggle -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-semibold text-slate-300 cursor-pointer hover:border-amber-500/40 transition">
+                            <input id="hideBulkToggle" type="checkbox" class="accent-amber-500 rounded w-3.5 h-3.5" />
+                            <span>Hide Bulk (&lt;$1)</span>
+                        </label>
+                        <div class="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
+                            <button id="layoutGridBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 text-white transition" title="Grid View">
+                                Grid
+                            </button>
+                            <button id="layoutTableBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition" title="Table View">
+                                Table
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -513,6 +522,33 @@
                             </thead>
                             <tbody id="ordersTableBody" class="divide-y divide-slate-800"></tbody>
                         </table>
+                    </div>
+                </div>
+
+                <!-- Analytics View Container (v2.7.0) -->
+                <div id="analyticsViewContainer" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Top 5 Most Valuable Cards -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Top 5 Most Valuable Cards</h3>
+                            <div id="analyticsTopCards" class="space-y-2 text-xs text-slate-300">
+                                <p class="text-slate-500">No cards in vault yet.</p>
+                            </div>
+                        </div>
+                        <!-- Foil vs Nonfoil Split -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Finish Value Breakdown</h3>
+                            <div id="analyticsFinishSplit" class="space-y-2.5 text-xs text-slate-300">
+                                <p class="text-slate-500">No data yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Top Sets by Value -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Top Sets by Value</h3>
+                        <div id="analyticsTopSets" class="space-y-2 text-xs text-slate-300">
+                            <p class="text-slate-500">No data yet.</p>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -661,18 +697,18 @@
                     const res = await fetch(endpoint, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ seller: sellerId, password, display_name: displayName })
+                        body: JSON.stringify({ seller_id: sellerId, password, display_name: displayName })
                     });
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Authentication failed.');
 
                     localStorage.setItem('mtg_vault_token', data.token);
-                    localStorage.setItem('mtg_vault_seller', data.seller || sellerId);
+                    localStorage.setItem('mtg_vault_seller', data.seller_id || sellerId);
                     localStorage.setItem('mtg_vault_display_name', data.display_name || displayName);
 
                     const authBtnEl = document.getElementById('authBtn');
                     if (authBtnEl) authBtnEl.textContent = `${data.display_name || displayName} (Sign Out)`;
-                    syncStoreLinks(data.seller || sellerId);
+                    syncStoreLinks(data.seller_id || sellerId);
 
                     landingGate.classList.add('hidden');
                     vaultApp.classList.remove('hidden');
@@ -1214,11 +1250,13 @@
         const viewCardsTab = document.getElementById('viewCardsTab');
         const viewSetsTab = document.getElementById('viewSetsTab');
         const viewOrdersTab = document.getElementById('viewOrdersTab');
+        const viewAnalyticsTab = document.getElementById('viewAnalyticsTab');
         const sidebarViewCards = document.getElementById('sidebarViewCards');
         const sidebarViewSets = document.getElementById('sidebarViewSets');
         const cardsViewContainer = document.getElementById('cardsViewContainer');
         const setsViewContainer = document.getElementById('setsViewContainer');
         const ordersViewContainer = document.getElementById('ordersViewContainer');
+        const analyticsViewContainer = document.getElementById('analyticsViewContainer');
         const ordersStatusText = document.getElementById('ordersStatusText');
         const refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
         const setsPrevBtn = document.getElementById('setsPrevBtn');
@@ -1236,27 +1274,32 @@
             const isCards = view === 'cards';
             const isSets = view === 'sets';
             const isOrders = view === 'orders';
+            const isAnalytics = view === 'analytics';
 
             if (cardsViewContainer) cardsViewContainer.classList.toggle('hidden', !isCards);
             if (setsViewContainer) setsViewContainer.classList.toggle('hidden', !isSets);
             if (ordersViewContainer) ordersViewContainer.classList.toggle('hidden', !isOrders);
+            if (analyticsViewContainer) analyticsViewContainer.classList.toggle('hidden', !isAnalytics);
 
             const activeTop = 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
             const idleTop = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
             if (viewCardsTab) viewCardsTab.className = isCards ? activeTop : idleTop;
             if (viewSetsTab) viewSetsTab.className = isSets ? activeTop : idleTop;
             if (viewOrdersTab) viewOrdersTab.className = isOrders ? activeTop : idleTop;
+            if (viewAnalyticsTab) viewAnalyticsTab.className = isAnalytics ? activeTop : idleTop;
 
             if (sidebarViewCards) sidebarViewCards.className = isCards ? 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition' : 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
             if (sidebarViewSets) sidebarViewSets.className = isSets ? 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition' : 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
 
             if (isSets) loadScryfallSets();
             if (isOrders) loadSellerOrders();
+            if (isAnalytics) renderAnalyticsView();
         }
 
         if (viewCardsTab) viewCardsTab.addEventListener('click', () => setMainView('cards'));
         if (viewSetsTab) viewSetsTab.addEventListener('click', () => setMainView('sets'));
         if (viewOrdersTab) viewOrdersTab.addEventListener('click', () => setMainView('orders'));
+        if (viewAnalyticsTab) viewAnalyticsTab.addEventListener('click', () => setMainView('analytics'));
         if (refreshOrdersBtn) refreshOrdersBtn.addEventListener('click', () => loadSellerOrders());
         if (sidebarViewCards) sidebarViewCards.addEventListener('click', () => setMainView('cards'));
         if (sidebarViewSets) sidebarViewSets.addEventListener('click', () => setMainView('sets'));
@@ -1628,6 +1671,95 @@
                     if (typeof loadCollection === 'function') loadCollection();
                 }
             });
+        }
+
+        // v2.7.0: Hide Bulk (<$1.00) Toggle wiring
+        const hideBulkToggle = document.getElementById('hideBulkToggle');
+        if (hideBulkToggle) {
+            hideBulkToggle.addEventListener('change', () => {
+                const rows = document.querySelectorAll('#collectionGrid > *, #collectionTableBody > tr');
+                rows.forEach(el => {
+                    const priceText = (el.textContent || '').match(/\$([0-9]+\.[0-9]{2})/);
+                    if (!priceText) return;
+                    const val = parseFloat(priceText[1]);
+                    if (hideBulkToggle.checked && val < 1.0) {
+                        el.classList.add('hidden');
+                    } else {
+                        el.classList.remove('hidden');
+                    }
+                });
+                showToast(hideBulkToggle.checked ? 'Hiding bulk cards under $1.00' : 'Showing all cards', 'info');
+            });
+        }
+
+        // v2.7.0: Lightweight Analytics Breakdown
+        function renderAnalyticsView() {
+            const cards = window.collectionCards || [];
+            const topCardsEl = document.getElementById('analyticsTopCards');
+            const finishSplitEl = document.getElementById('analyticsFinishSplit');
+            const topSetsEl = document.getElementById('analyticsTopSets');
+            if (!topCardsEl || !finishSplitEl || !topSetsEl) return;
+
+            if (!cards.length) {
+                topCardsEl.innerHTML = '<p class="text-slate-500">No cards in vault yet.</p>';
+                finishSplitEl.innerHTML = '<p class="text-slate-500">No data yet.</p>';
+                topSetsEl.innerHTML = '<p class="text-slate-500">No data yet.</p>';
+                return;
+            }
+
+            // 1. Top 5 Most Valuable Cards
+            const top5 = [...cards]
+                .sort((a, b) => (Number(b.price_usd) || 0) - (Number(a.price_usd) || 0))
+                .slice(0, 5);
+            topCardsEl.innerHTML = top5.map((c, idx) => `
+                <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-800/70 last:border-0">
+                    <span class="truncate"><strong class="text-amber-400 mr-1.5">#${idx + 1}</strong>${c.name} <span class="text-slate-500 uppercase text-[10px]">(${c.set_code})</span></span>
+                    <span class="font-bold text-emerald-400 shrink-0">$${(Number(c.price_usd) || 0).toFixed(2)}</span>
+                </div>
+            `).join('');
+
+            // 2. Foil vs Nonfoil Value Split
+            const totals = { nonfoil: 0, foil: 0, etched: 0 };
+            for (const c of cards) {
+                const lineVal = (Number(c.price_usd) || 0) * (Number(c.quantity) || 1);
+                if (c.finish === 'foil') totals.foil += lineVal;
+                else if (c.finish === 'etched') totals.etched += lineVal;
+                else totals.nonfoil += lineVal;
+            }
+            const grandTotal = totals.nonfoil + totals.foil + totals.etched || 1;
+            const rows = [
+                { label: 'Non-foil', val: totals.nonfoil, cls: 'bg-indigo-500' },
+                { label: 'Foil', val: totals.foil, cls: 'bg-amber-500' },
+                { label: 'Etched Foil', val: totals.etched, cls: 'bg-purple-500' }
+            ];
+            finishSplitEl.innerHTML = rows.map(r => {
+                const pct = (r.val / grandTotal) * 100;
+                return `
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span>${r.label}</span>
+                            <span class="font-semibold text-white">$${r.val.toFixed(2)} <span class="text-slate-500">(${pct.toFixed(0)}%)</span></span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full ${r.cls} rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 3. Top Sets by Value
+            const bySet = {};
+            for (const c of cards) {
+                const key = (c.set_name || c.set_code || 'Other');
+                bySet[key] = (bySet[key] || 0) + ((Number(c.price_usd) || 0) * (Number(c.quantity) || 1));
+            }
+            const topSets = Object.entries(bySet).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            topSetsEl.innerHTML = topSets.map(([name, val]) => `
+                <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-800/70 last:border-0">
+                    <span class="truncate font-medium text-slate-200">${name}</span>
+                    <span class="font-bold text-emerald-400 shrink-0">$${val.toFixed(2)}</span>
+                </div>
+            `).join('');
         }
     </script>
 </body>
