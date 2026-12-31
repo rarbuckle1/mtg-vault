@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.2.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.3.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -576,98 +576,98 @@
 
         // v2.2.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs)
         document.addEventListener('keydown', (e) => {
-            const tag = (document.activeElement?.tagName || '').toLowerCase();
-            const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
-            if (e.key === '/' && !isTyping) {
-                e.preventDefault();
-                const searchInputEl = document.getElementById('searchInput');
-                if (searchInputEl) {
-                    if (typeof setInputMode === 'function') setInputMode('search');
-                    searchInputEl.focus();
-                }
-            } else if (e.key === 'Escape' && isTyping) {
-                document.activeElement.blur();
-            }
-        });
+                if (ordersStatusText) ordersStatusText.textContent = `Showing ${orders.length} order(s). Click any row to view items & add tracking.`;
+                ordersTableBody.innerHTML = orders.map(o => {
+                    const items = (() => {
+                        try { return JSON.parse(o.items_json || '[]'); } catch { return []; }
+                    })();
+                    const itemCount = items.reduce((s, i) => s + (i.qty || 1), 0);
+                    const total = ((o.amount_total_cents || 0) / 100).toFixed(2);
+                    const date = o.created_at ? new Date(o.created_at).toLocaleDateString() : '—';
+                    const isShipped = (o.status || '').toLowerCase() === 'shipped';
+                    const statusBadge = isShipped
+                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                    const itemsHtml = items.length
+                        ? items.map(i => `<li class="flex items-center justify-between text-xs text-slate-300 py-1 border-b border-slate-800/60 last:border-0"><span>${i.qty || 1}× <code class="text-amber-300">${i.key || 'Item'}</code></span></li>`).join('')
+                        : `<li class="text-xs text-slate-500">No item details recorded.</li>`;
 
-        // v2.1.1: Landing Auth Gate (Sign In / Create Account)
-        const landingGate = document.getElementById('landingGate');
-        const vaultApp = document.getElementById('vaultApp');
-        const landingModeLogin = document.getElementById('landingModeLogin');
-        const landingModeRegister = document.getElementById('landingModeRegister');
-        const landingAuthForm = document.getElementById('landingAuthForm');
-        const landingSellerId = document.getElementById('landingSellerId');
-        const landingDisplayName = document.getElementById('landingDisplayName');
-        const landingPassword = document.getElementById('landingPassword');
-        const landingSubmitBtn = document.getElementById('landingSubmitBtn');
-        const landingAuthError = document.getElementById('landingAuthError');
-        let landingMode = 'login';
-
-        function setLandingMode(mode) {
-            landingMode = mode;
-            const isRegister = mode === 'register';
-            if (landingModeLogin) {
-                landingModeLogin.className = !isRegister
-                    ? 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
-                    : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+                    return `
+                        <tr data-order-toggle="${o.id}" class="hover:bg-slate-800/40 transition cursor-pointer">
+                            <td class="px-4 py-3 text-xs text-slate-300 whitespace-nowrap">${date}</td>
+                            <td class="px-4 py-3">
+                                <p class="text-xs font-semibold text-white">${o.buyer_name || 'Buyer'}</p>
+                                <p class="text-[11px] text-slate-400">${o.buyer_email || ''}</p>
+                            </td>
+                            <td class="px-4 py-3 text-xs text-slate-400 max-w-xs truncate" title="${o.shipping_address || ''}">${o.shipping_address || '—'}</td>
+                            <td class="px-4 py-3 text-xs text-slate-300">${itemCount} item${itemCount === 1 ? '' : 's'} ▾</td>
+                            <td class="px-4 py-3 text-right text-xs font-bold text-emerald-400">$${total}</td>
+                            <td class="px-4 py-3 text-center">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${statusBadge}">${o.status || 'paid'}</span>
+                            </td>
+                        </tr>
+                        <tr data-order-detail="${o.id}" class="hidden bg-slate-950/70">
+                            <td colspan="6" class="px-4 py-4">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div class="space-y-1 flex-1">
+                                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Order Items</p>
+                                        <ul class="max-w-md">${itemsHtml}</ul>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <input type="text" data-tracking-input="${o.id}" value="${(o.tracking_number || '').replace(/"/g, '&quot;')}" placeholder="USPS / UPS Tracking #" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                                        <button type="button" data-mark-shipped="${o.id}" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
+                                            ${isShipped ? 'Update Tracking' : 'Mark Shipped'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                if (ordersStatusText) ordersStatusText.textContent = 'Error loading orders: ' + err.message;
             }
-            if (landingModeRegister) {
-                landingModeRegister.className = isRegister
-                    ? 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
-                    : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-            }
-            if (landingDisplayName) landingDisplayName.classList.toggle('hidden', !isRegister);
-            if (landingSubmitBtn) landingSubmitBtn.textContent = isRegister ? 'Create Account & Enter Vault' : 'Enter Vault';
-            if (landingAuthError) landingAuthError.classList.add('hidden');
         }
 
-        if (landingModeLogin) landingModeLogin.addEventListener('click', () => setLandingMode('login'));
-        if (landingModeRegister) landingModeRegister.addEventListener('click', () => setLandingMode('register'));
+        // v2.3.0: Expand order row & save tracking number / shipped status
+        if (ordersTableBody) {
+            ordersTableBody.addEventListener('click', async (e) => {
+                const shipBtn = e.target.closest('button[data-mark-shipped]');
+                if (shipBtn) {
+                    const orderId = shipBtn.getAttribute('data-mark-shipped');
+                    const inputEl = ordersTableBody.querySelector(`input[data-tracking-input="${orderId}"]`);
+                    const tracking_number = (inputEl?.value || '').trim();
+                    const token = localStorage.getItem('mtg_vault_token');
+                    if (!token) return;
 
-        if (landingAuthForm) {
-            landingAuthForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const seller_id = (landingSellerId?.value || '').trim().toLowerCase();
-                const password = landingPassword?.value || '';
-                const display_name = (landingDisplayName?.value || '').trim();
-
-                if (landingAuthError) landingAuthError.classList.add('hidden');
-                if (landingSubmitBtn) {
-                    landingSubmitBtn.disabled = true;
-                    landingSubmitBtn.textContent = landingMode === 'register' ? 'Creating account...' : 'Signing in...';
+                    shipBtn.disabled = true;
+                    shipBtn.textContent = 'Saving...';
+                    try {
+                        const res = await fetch('/api/orders', {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${token}`
+                            },
+                            body: JSON.stringify({ id: orderId, status: 'shipped', tracking_number })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || 'Could not update order.');
+                        showToast('Order marked as shipped!', 'success');
+                        loadSellerOrders();
+                    } catch (err) {
+                        showToast(err.message, 'error');
+                        shipBtn.disabled = false;
+                        shipBtn.textContent = 'Mark Shipped';
+                    }
+                    return;
                 }
 
-                try {
-                    const endpoint = landingMode === 'register' ? '/api/auth/register' : '/api/auth/login';
-                    const res = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ seller_id, password, display_name })
-                    });
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.error || 'Authentication failed.');
-
-                    localStorage.setItem('mtg_vault_token', data.token);
-                    localStorage.setItem('mtg_vault_seller', data.seller_id);
-                    localStorage.setItem('mtg_vault_display_name', data.display_name || data.seller_id);
-
-                    const authBtnEl = document.getElementById('authBtn');
-                    if (authBtnEl) authBtnEl.textContent = `${data.display_name || data.seller_id} (Sign Out)`;
-                    syncStoreLinks(data.seller_id);
-                    showToast(`Welcome back, ${data.display_name || data.seller_id}!`, 'success');
-
-                    landingGate.classList.add('hidden');
-                    vaultApp.classList.remove('hidden');
-                } catch (err) {
-                    if (landingAuthError) {
-                        landingAuthError.textContent = err.message;
-                        landingAuthError.classList.remove('hidden');
-                    }
-                } finally {
-                    if (landingSubmitBtn) {
-                        landingSubmitBtn.disabled = false;
-                        landingSubmitBtn.textContent = landingMode === 'register' ? 'Create Account & Enter Vault' : 'Enter Vault';
-                    }
+                const toggleRow = e.target.closest('tr[data-order-toggle]');
+                if (toggleRow) {
+                    const orderId = toggleRow.getAttribute('data-order-toggle');
+                    const detailRow = ordersTableBody.querySelector(`tr[data-order-detail="${orderId}"]`);
+                    if (detailRow) detailRow.classList.toggle('hidden');
                 }
             });
         }
