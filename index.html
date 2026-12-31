@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.4.3</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.5.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -522,6 +522,31 @@
 
     <!-- v2.2.0: Toast Notification Container -->
     <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- v2.5.0: CSV Export Format Modal -->
+    <div id="csvExportModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Export Collection CSV</h3>
+                <button id="closeCsvModalBtn" type="button" class="text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">Choose a preset format so your collection imports cleanly into your favorite deck/collection tool.</p>
+            <div class="space-y-2">
+                <button type="button" data-export-format="moxfield" class="w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-left transition">
+                    <p class="text-xs font-semibold text-white">Moxfield Format</p>
+                    <p class="text-[11px] text-slate-400">Count, Name, Edition, Condition, Foil, Collector Number</p>
+                </button>
+                <button type="button" data-export-format="manabox" class="w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-left transition">
+                    <p class="text-xs font-semibold text-white">ManaBox Format</p>
+                    <p class="text-[11px] text-slate-400">Name, Set code, Collector number, Foil, Quantity, Scryfall ID</p>
+                </button>
+                <button type="button" data-export-format="generic" class="w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-left transition">
+                    <p class="text-xs font-semibold text-white">Generic Vault CSV</p>
+                    <p class="text-[11px] text-slate-400">Full backup including prices, store status, and category</p>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script>
         // v2.4.1: Dedicated Landing / Auth Gate Handler
@@ -1326,6 +1351,103 @@
                     setCodeInput.dispatchEvent(new Event('input'));
                 }
                 setMainView('cards');
+            });
+        }
+
+        // v2.5.0: CSV Export Format Presets (Moxfield / ManaBox / Generic)
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const csvExportModal = document.getElementById('csvExportModal');
+        const closeCsvModalBtn = document.getElementById('closeCsvModalBtn');
+
+        function csvEscape(val) {
+            const s = String(val ?? '');
+            return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        }
+
+        function downloadCsvFile(filename, rows) {
+            const content = rows.map(r => r.map(csvEscape).join(',')).join('\n');
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function runCsvExport(format) {
+            const cards = window.collectionCards || [];
+            if (!cards.length) {
+                showToast('Your collection is empty—nothing to export.', 'error');
+                return;
+            }
+            const dateTag = new Date().toISOString().slice(0, 10);
+            let rows = [];
+            let filename = `mtg-vault-${format}-${dateTag}.csv`;
+
+            if (format === 'moxfield') {
+                rows.push(['Count', 'Name', 'Edition', 'Condition', 'Foil', 'Collector Number']);
+                for (const c of cards) {
+                    const foilLabel = c.finish === 'foil' ? 'foil' : c.finish === 'etched' ? 'etched' : '';
+                    const condLabel = c.condition === 'LP' ? 'Lightly Played' : c.condition === 'MP' ? 'Moderately Played' : c.condition === 'HP' ? 'Heavily Played' : 'Near Mint';
+                    rows.push([c.quantity || 1, c.name, (c.set_code || '').toLowerCase(), condLabel, foilLabel, c.collector_number || '']);
+                }
+            } else if (format === 'manabox') {
+                rows.push(['Name', 'Set code', 'Collector number', 'Foil', 'Quantity', 'Scryfall ID']);
+                for (const c of cards) {
+                    rows.push([c.name, (c.set_code || '').toUpperCase(), c.collector_number || '', c.finish || 'nonfoil', c.quantity || 1, c.scryfall_id || '']);
+                }
+            } else {
+                rows.push(['Name', 'Set Code', 'Set Name', 'Collector Number', 'Finish', 'Condition', 'Category', 'Quantity', 'Market Price USD', 'Sale Price USD', 'For Sale', 'Scryfall ID']);
+                for (const c of cards) {
+                    rows.push([
+                        c.name,
+                        (c.set_code || '').toUpperCase(),
+                        c.set_name || '',
+                        c.collector_number || '',
+                        c.finish || 'nonfoil',
+                        c.condition || 'NM',
+                        c.category || 'singles',
+                        c.quantity || 1,
+                        Number(c.price_usd || 0).toFixed(2),
+                        c.sale_price !== null && c.sale_price !== undefined ? Number(c.sale_price).toFixed(2) : '',
+                        c.for_sale ? 'Yes' : 'No',
+                        c.scryfall_id || ''
+                    ]);
+                }
+            }
+
+            downloadCsvFile(filename, rows);
+            if (csvExportModal) {
+                csvExportModal.classList.add('hidden');
+                csvExportModal.classList.remove('flex');
+            }
+            showToast(`Exported ${cards.length} item(s) as ${format.toUpperCase()} CSV!`, 'success');
+        }
+
+        if (exportCsvBtn && csvExportModal) {
+            exportCsvBtn.addEventListener('click', () => {
+                csvExportModal.classList.remove('hidden');
+                csvExportModal.classList.add('flex');
+            });
+        }
+        if (closeCsvModalBtn && csvExportModal) {
+            closeCsvModalBtn.addEventListener('click', () => {
+                csvExportModal.classList.add('hidden');
+                csvExportModal.classList.remove('flex');
+            });
+        }
+        if (csvExportModal) {
+            csvExportModal.addEventListener('click', (e) => {
+                if (e.target === csvExportModal) {
+                    csvExportModal.classList.add('hidden');
+                    csvExportModal.classList.remove('flex');
+                    return;
+                }
+                const btn = e.target.closest('button[data-export-format]');
+                if (btn) runCsvExport(btn.getAttribute('data-export-format'));
             });
         }
     </script>
