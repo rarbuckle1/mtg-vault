@@ -414,3 +414,114 @@
                     <div id="setsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
             </section>
+        </div>
+    </main>
+    </div> <!-- /#vaultApp -->
+
+    <script>
+        // Landing Gate (Sign In / Create Account) Handlers
+        const landingGate = document.getElementById('landingGate');
+        const vaultApp = document.getElementById('vaultApp');
+        const landingModeLogin = document.getElementById('landingModeLogin');
+        const landingModeRegister = document.getElementById('landingModeRegister');
+        const landingAuthForm = document.getElementById('landingAuthForm');
+        const landingSellerId = document.getElementById('landingSellerId');
+        const landingDisplayName = document.getElementById('landingDisplayName');
+        const landingPassword = document.getElementById('landingPassword');
+        const landingSubmitBtn = document.getElementById('landingSubmitBtn');
+        const landingAuthError = document.getElementById('landingAuthError');
+
+        let landingAuthMode = 'login';
+
+        function setLandingMode(mode) {
+            landingAuthMode = mode;
+            landingAuthError.classList.add('hidden');
+
+            if (mode === 'register') {
+                landingModeRegister.className = 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+                landingModeLogin.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+                landingDisplayName.classList.remove('hidden');
+                landingSubmitBtn.textContent = 'Create Account & Enter Vault';
+            } else {
+                landingModeLogin.className = 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+                landingModeRegister.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+                landingDisplayName.classList.add('hidden');
+                landingSubmitBtn.textContent = 'Enter Vault';
+            }
+        }
+
+        if (landingModeLogin && landingModeRegister) {
+            landingModeLogin.addEventListener('click', () => setLandingMode('login'));
+            landingModeRegister.addEventListener('click', () => setLandingMode('register'));
+        }
+
+        if (landingAuthForm) {
+            landingAuthForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                landingAuthError.classList.add('hidden');
+                landingSubmitBtn.disabled = true;
+
+                const seller_id = landingSellerId.value.trim().toLowerCase();
+                const display_name = landingDisplayName.value.trim();
+                const password = landingPassword.value;
+                const endpoint = landingAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+
+                try {
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(
+                            landingAuthMode === 'register'
+                                ? { seller_id, display_name: display_name || seller_id, password }
+                                : { seller_id, password }
+                        )
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.token) {
+                        throw new Error(data.error || 'Authentication failed.');
+                    }
+
+                    // Persist session token & seller info
+                    localStorage.setItem('mtg_vault_token', data.token);
+                    localStorage.setItem('mtg_vault_seller', data.seller_id);
+                    localStorage.setItem('mtg_vault_display_name', data.display_name || data.seller_id);
+
+                    // Reveal the main Vault app and update store links
+                    landingGate.classList.add('hidden');
+                    vaultApp.classList.remove('hidden');
+
+                    const storeUrl = `/store.html?seller=${encodeURIComponent(data.seller_id)}`;
+                    const storeLinkEl = document.getElementById('storeLink');
+                    const statStoreLinkEl = document.getElementById('statStoreLink');
+                    if (storeLinkEl) storeLinkEl.href = storeUrl;
+                    if (statStoreLinkEl) statStoreLinkEl.href = storeUrl;
+
+                    const authBtnEl = document.getElementById('authBtn');
+                    if (authBtnEl) authBtnEl.textContent = `${data.display_name || data.seller_id} (Sign Out)`;
+
+                    // Trigger collection reload if defined
+                    if (typeof loadCollection === 'function') {
+                        loadCollection();
+                    }
+                } catch (err) {
+                    landingAuthError.textContent = err.message;
+                    landingAuthError.classList.remove('hidden');
+                } finally {
+                    landingSubmitBtn.disabled = false;
+                }
+            });
+        }
+
+        // Auto-enter Vault if a valid session already exists
+        (function checkExistingSession() {
+            const token = localStorage.getItem('mtg_vault_token');
+            const seller = localStorage.getItem('mtg_vault_seller');
+            const displayName = localStorage.getItem('mtg_vault_display_name') || seller;
+            if (token && seller && landingGate && vaultApp) {
+                landingGate.classList.add('hidden');
+                vaultApp.classList.remove('hidden');
+                const authBtnEl = document.getElementById('authBtn');
+                if (authBtnEl) authBtnEl.textContent = `${displayName} (Sign Out)`;
+            }
+        })();
+    </script>
