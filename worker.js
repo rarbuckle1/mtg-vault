@@ -617,5 +617,61 @@ export default {
 
     // For everything else (like /index.html), serve static assets
     return env.ASSETS.fetch(request);
+  },
+
+  // v2.1.0: Daily Price Refresh Cron (Cloudflare Scheduled Trigger)
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil((async () => {
+      try {
+        const { results } = await env.DB
+          .prepare("SELECT key, scryfall_id, finish FROM collection WHERE category = 'singles' AND scryfall_id IS NOT NULL")
+          .all();
+
+        const rows = results || [];
+        if (rows.length === 0) return;
+
+        // Batch in chunks of 75 (Scryfall /cards/collection max)
+        for (let i = 0; i < rows.length; i += 75) {
+          const chunk = rows.slice(i, i + 75);
+          const uniqueIds = [...new Set(chunk.map(r => r.scryfall_id))];
+
+          const res = await fetch("https://api.scryfall.com/cards/collection", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "MTG-Vault/2.1"
+            },
+            body: JSON.stringify({
+              identifiers: uniqueIds.map(id => ({ id }))
+            })
+          });
+
+          if (!res.ok) continue;
+          const data = await res.json();
+          const priceMap = {};
+          for (const card of data.data || []) {
+            priceMap[card.id] = card.prices || {};
+          }
+
+          for (const row of chunk) {
+            const p = priceMap[row.scryfall_id];
+            if (!p) continue;
+            const rawPrice = row.finish === "foil"
+              ? (p.usd_foil || p.usd)
+              : row.finish === "etched"
+                ? (p.usd_etched || p.usd_foil || p.usd)
+                : p.usd;
+            const newPrice = Number(rawPrice);
+            if (Number.isFinite(newPrice) && newPrice > 0) {
+              await env.DB.prepare(
+                "UPDATE collection SET price_usd = ? WHERE key = ?"
+              ).bind(newPrice, row.key).run();
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Daily price refresh failed:", err);
+      }
+    })());
   }
 };
