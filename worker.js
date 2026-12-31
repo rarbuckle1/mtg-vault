@@ -60,6 +60,10 @@ const FLAT_SHIPPING_CENTS = 399;            // $3.99
 
 // Keyless TCGCSV (daily TCGPlayer mirror) helper for Magic: The Gathering (categoryId = 1)
 const TCGCSV_MTG_CATEGORY_ID = 1;
+const TCGCSV_HEADERS = {
+  "User-Agent": "MTG-Vault/1.0 (https://mtg.servercapital.dev)",
+  "Accept": "application/json"
+};
 
 export default {
   async fetch(request, env) {
@@ -70,7 +74,7 @@ export default {
     if (url.pathname === "/api/sealed/groups" && request.method === "GET") {
       try {
         const res = await fetch(`https://tcgcsv.com/tcgplayer/${TCGCSV_MTG_CATEGORY_ID}/groups`, {
-          cf: { cacheTtl: 86400, cacheEverything: true }
+          headers: TCGCSV_HEADERS
         });
         if (!res.ok) throw new Error(`TCGCSV groups error: ${res.status}`);
         const json = await res.json();
@@ -99,10 +103,10 @@ export default {
 
         const [prodRes, priceRes] = await Promise.all([
           fetch(`https://tcgcsv.com/tcgplayer/${TCGCSV_MTG_CATEGORY_ID}/${encodeURIComponent(groupId)}/products`, {
-            cf: { cacheTtl: 43200, cacheEverything: true }
+            headers: TCGCSV_HEADERS
           }),
           fetch(`https://tcgcsv.com/tcgplayer/${TCGCSV_MTG_CATEGORY_ID}/${encodeURIComponent(groupId)}/prices`, {
-            cf: { cacheTtl: 14400, cacheEverything: true }
+            headers: TCGCSV_HEADERS
           })
         ]);
 
