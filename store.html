@@ -27,7 +27,10 @@
                     </svg>
                 </div>
                 <div class="hidden sm:block">
-                    <h1 class="text-base font-bold tracking-tight text-white leading-tight">MTG Vault Store</h1>
+                    <h1 class="text-base font-bold tracking-tight text-white leading-tight flex items-center gap-2">
+                        MTG Vault Store
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.6.0</span>
+                    </h1>
                     <p id="headerSellerSub" class="text-[11px] text-slate-400">Store &gt; default's Vault</p>
                 </div>
             </a>
@@ -227,7 +230,7 @@
     </div>
 
     <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        MTG Vault Store • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
+        MTG Vault Store <span class="text-slate-400">v1.6.0</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
     </footer>
 
     <script>
@@ -236,6 +239,8 @@
         const FLAT_SHIPPING_RATE = 3.99;
 
         const SELLER_ID = (new URLSearchParams(window.location.search).get('seller') || 'default').trim().toLowerCase();
+        const CART_STORAGE_KEY = `mtg_vault_cart_${SELLER_ID}`;
+
         document.getElementById('headerSellerSub').textContent = `Store > ${SELLER_ID}'s Vault`;
         document.getElementById('sellerBadgeName').textContent = SELLER_ID;
 
@@ -268,8 +273,35 @@
         const checkoutNote = document.getElementById('checkoutNote');
 
         let listings = [];
-        let cart = {};
+        let cart = loadCartFromStorage();
         let selectedCategory = 'all';
+
+        function loadCartFromStorage() {
+            try {
+                const raw = localStorage.getItem(CART_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch {
+                return {};
+            }
+        }
+
+        function saveCartToStorage() {
+            try {
+                localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+            } catch {
+                // Ignore storage quota errors
+            }
+        }
+
+        function clearCartStorage() {
+            cart = {};
+            try {
+                localStorage.removeItem(CART_STORAGE_KEY);
+            } catch {
+                // Ignore
+            }
+        }
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -298,7 +330,6 @@
         }
 
         function buildSidebarCounts() {
-            // Sets
             const setCounts = {};
             const finishCounts = { foil: 0, nonfoil: 0, etched: 0 };
             for (const c of listings) {
@@ -524,6 +555,7 @@
             } else if (cart[key].qty < card.quantity) {
                 cart[key].qty += 1;
             }
+            saveCartToStorage();
             renderCart();
             cartDrawer.classList.remove('hidden');
         });
@@ -534,6 +566,7 @@
             if (incBtn) {
                 const key = incBtn.getAttribute('data-inc');
                 if (cart[key] && cart[key].qty < cart[key].quantity) cart[key].qty += 1;
+                saveCartToStorage();
                 renderCart();
             } else if (decBtn) {
                 const key = decBtn.getAttribute('data-dec');
@@ -541,6 +574,7 @@
                     cart[key].qty -= 1;
                     if (cart[key].qty <= 0) delete cart[key];
                 }
+                saveCartToStorage();
                 renderCart();
             }
         });
@@ -581,11 +615,12 @@
 
         const urlStatus = new URLSearchParams(window.location.search).get('status');
         if (urlStatus === 'success') {
+            clearCartStorage();
             storeStatus.classList.remove('hidden');
             storeStatus.textContent = 'Thank you for your order! Your payment was confirmed and inventory has been updated.';
         } else if (urlStatus === 'cancel') {
             storeStatus.classList.remove('hidden');
-            storeStatus.textContent = 'Checkout canceled. Your cards are still available.';
+            storeStatus.textContent = 'Checkout canceled. Your cards are still available in your cart.';
         }
 
         renderCart();
