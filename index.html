@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.9.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.0.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -161,11 +161,8 @@
                     <span>Unique Sets: <strong id="statSetCount" class="text-slate-200">0</strong></span>
                     <span id="statLastUpdated" class="text-slate-500">Just now</span>
                 </div>
-            </div>
-        </section>
-
-        <!-- Mode Tabs: Search Scryfall vs Camera Scan vs Add Product -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
+        <!-- Mode Tabs: Search Scryfall vs Camera Scan vs Add Product vs Decklist Import -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             <button id="tabSearchBtn" type="button" class="py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 transition">
                 🔍 Search Scryfall
             </button>
@@ -174,6 +171,9 @@
             </button>
             <button id="tabSealedBtn" type="button" class="py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
                 📦 Add Sealed / Product
+            </button>
+            <button id="tabDecklistBtn" type="button" class="py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+                📋 Decklist Import
             </button>
         </div>
 
@@ -249,6 +249,29 @@
             </form>
             <p id="sealedStatus" class="hidden text-xs text-slate-400"></p>
             <div id="sealedResults" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- Decklist / Buylist Batch Import Panel (v2.0.0) -->
+        <section id="decklistPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-semibold text-white">Batch Import Decklist / Buylist</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Paste one card per line (e.g., <code class="text-amber-400">4 Lightning Bolt</code> or <code class="text-amber-400">1x Sol Ring</code>). Powered by Scryfall's batch lookup API.</p>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+                    <input id="decklistForSale" type="checkbox" class="accent-amber-500 rounded w-4 h-4" />
+                    <span>Auto-list on Storefront</span>
+                </label>
+            </div>
+            <form id="decklistForm" class="space-y-3">
+                <textarea id="decklistInput" rows="6" placeholder="4 Lightning Bolt&#10;2 Counterspell&#10;1 Sol Ring&#10;1 The One Ring" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p id="decklistStatus" class="text-xs text-slate-400">Up to 75 unique cards per batch.</p>
+                    <button id="decklistSubmitBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+                        Import Cards to Vault
+                    </button>
+                </div>
+            </form>
         </section>
 
         <!-- Saved Collection Section with Faceted Sidebar -->
@@ -456,135 +479,135 @@
                                     <th class="px-4 py-3 text-right">Collected / Total</th>
                                     <th class="px-4 py-3">Release Date</th>
                                     <th class="px-4 py-3">Type</th>
-                                    <th class="px-4 py-3 text-right">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="setsTableBody" class="divide-y divide-slate-800"></tbody>
-                        </table>
-                    </div>
-                    <!-- Sets Grid View -->
-                    <div id="setsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                </div>
+        // Mode Tab Switching (Search Scryfall / Camera Scan / Add Sealed / Decklist Import)
+        const tabSearchBtn = document.getElementById('tabSearchBtn');
+        const tabScannerBtn = document.getElementById('tabScannerBtn');
+        const tabSealedBtn = document.getElementById('tabSealedBtn');
+        const tabDecklistBtn = document.getElementById('tabDecklistBtn');
+        const searchPanel = document.getElementById('searchPanel');
+        const scannerPanel = document.getElementById('scannerPanel');
+        const sealedPanel = document.getElementById('sealedPanel');
+        const decklistPanel = document.getElementById('decklistPanel');
 
-                <!-- Seller Order History View Container -->
-                <div id="ordersViewContainer" class="hidden space-y-4">
-                    <div class="flex items-center justify-between">
-                        <p id="ordersStatusText" class="text-xs text-slate-400">Loading order history...</p>
-                        <button id="refreshOrdersBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">
-                            ↻ Refresh Orders
-                        </button>
-                    </div>
-                    <div id="ordersTableWrap" class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead class="bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
-                                <tr>
-                                    <th class="px-4 py-3">Date</th>
-                                    <th class="px-4 py-3">Buyer</th>
-                                    <th class="px-4 py-3">Shipping Address</th>
-                                    <th class="px-4 py-3">Items</th>
-                                    <th class="px-4 py-3 text-right">Total</th>
-                                    <th class="px-4 py-3 text-center">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="ordersTableBody" class="divide-y divide-slate-800"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-        </div>
-    </main>
-    </div> <!-- /#vaultApp -->
+        function setInputMode(mode) {
+            const activeCls = 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 transition';
+            const idleCls = 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition';
 
-    <script>
-        // Landing Gate (Sign In / Create Account) Handlers
-        const landingGate = document.getElementById('landingGate');
-        const vaultApp = document.getElementById('vaultApp');
-        const landingModeLogin = document.getElementById('landingModeLogin');
-        const landingModeRegister = document.getElementById('landingModeRegister');
-        const landingAuthForm = document.getElementById('landingAuthForm');
-        const landingSellerId = document.getElementById('landingSellerId');
-        const landingDisplayName = document.getElementById('landingDisplayName');
-        const landingPassword = document.getElementById('landingPassword');
-        const landingSubmitBtn = document.getElementById('landingSubmitBtn');
-        const landingAuthError = document.getElementById('landingAuthError');
+            if (tabSearchBtn) tabSearchBtn.className = mode === 'search' ? activeCls : idleCls;
+            if (tabScannerBtn) tabScannerBtn.className = mode === 'scanner' ? activeCls : idleCls;
+            if (tabSealedBtn) tabSealedBtn.className = mode === 'sealed' ? activeCls : idleCls;
+            if (tabDecklistBtn) tabDecklistBtn.className = mode === 'decklist' ? activeCls : idleCls;
 
-        let landingAuthMode = 'login';
-
-        function setLandingMode(mode) {
-            landingAuthMode = mode;
-            landingAuthError.classList.add('hidden');
-
-            if (mode === 'register') {
-                landingModeRegister.className = 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
-                landingModeLogin.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-                landingDisplayName.classList.remove('hidden');
-                landingSubmitBtn.textContent = 'Create Account & Enter Vault';
-            } else {
-                landingModeLogin.className = 'flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
-                landingModeRegister.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-                landingDisplayName.classList.add('hidden');
-                landingSubmitBtn.textContent = 'Enter Vault';
-            }
+            if (searchPanel) searchPanel.classList.toggle('hidden', mode !== 'search');
+            if (scannerPanel) scannerPanel.classList.toggle('hidden', mode !== 'scanner');
+            if (sealedPanel) sealedPanel.classList.toggle('hidden', mode !== 'sealed');
+            if (decklistPanel) decklistPanel.classList.toggle('hidden', mode !== 'decklist');
         }
 
-        if (landingModeLogin && landingModeRegister) {
-            landingModeLogin.addEventListener('click', () => setLandingMode('login'));
-            landingModeRegister.addEventListener('click', () => setLandingMode('register'));
-        }
+        if (tabSearchBtn) tabSearchBtn.addEventListener('click', () => setInputMode('search'));
+        if (tabScannerBtn) tabScannerBtn.addEventListener('click', () => setInputMode('scanner'));
+        if (tabSealedBtn) tabSealedBtn.addEventListener('click', () => {
+            setInputMode('sealed');
+            if (typeof loadSealedGroups === 'function') loadSealedGroups();
+        });
+        if (tabDecklistBtn) tabDecklistBtn.addEventListener('click', () => setInputMode('decklist'));
 
-        if (landingAuthForm) {
-            landingAuthForm.addEventListener('submit', async (e) => {
+        // v2.0.0: Decklist / Buylist Batch Import (Scryfall /cards/collection)
+        const decklistForm = document.getElementById('decklistForm');
+        const decklistInput = document.getElementById('decklistInput');
+        const decklistStatus = document.getElementById('decklistStatus');
+        const decklistSubmitBtn = document.getElementById('decklistSubmitBtn');
+        const decklistForSale = document.getElementById('decklistForSale');
+
+        if (decklistForm) {
+            decklistForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                landingAuthError.classList.add('hidden');
-                landingSubmitBtn.disabled = true;
+                const token = localStorage.getItem('mtg_vault_token');
+                if (!token) {
+                    decklistStatus.textContent = 'Please sign in first to import cards.';
+                    decklistStatus.className = 'text-xs text-rose-400';
+                    return;
+                }
 
-                const seller_id = landingSellerId.value.trim().toLowerCase();
-                const display_name = landingDisplayName.value.trim();
-                const password = landingPassword.value;
-                const endpoint = landingAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+                const lines = decklistInput.value
+                    .split('\n')
+                    .map(l => l.trim())
+                    .filter(l => l && !l.startsWith('//'));
+
+                if (!lines.length) return;
+
+                const parsed = [];
+                for (const line of lines.slice(0, 75)) {
+                    const match = line.match(/^(\d+)x?\s+(.+)$/i);
+                    const qty = match ? Math.max(1, parseInt(match[1], 10)) : 1;
+                    const name = (match ? match[2] : line).trim();
+                    parsed.push({ qty, name });
+                }
+
+                decklistSubmitBtn.disabled = true;
+                decklistSubmitBtn.textContent = 'Looking up cards...';
+                decklistStatus.className = 'text-xs text-slate-400';
+                decklistStatus.textContent = `Querying Scryfall for ${parsed.length} card(s)...`;
 
                 try {
-                    const res = await fetch(endpoint, {
+                    const res = await fetch('https://api.scryfall.com/cards/collection', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(
-                            landingAuthMode === 'register'
-                                ? { seller_id, display_name: display_name || seller_id, password }
-                                : { seller_id, password }
-                        )
+                        body: JSON.stringify({
+                            identifiers: parsed.map(p => ({ name: p.name }))
+                        })
                     });
                     const data = await res.json();
-                    if (!res.ok || !data.token) {
-                        throw new Error(data.error || 'Authentication failed.');
+                    const foundCards = data.data || [];
+                    const notFound = data.not_found || [];
+                    const for_sale = decklistForSale?.checked ? 1 : 0;
+
+                    let savedCount = 0;
+                    for (const card of foundCards) {
+                        const matchEntry = parsed.find(p => p.name.toLowerCase() === card.name.toLowerCase()) || { qty: 1 };
+                        const priceUsd = Number(card.prices?.usd || card.prices?.usd_foil || 0);
+                        const imageUrl = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal || '';
+                        const colors = (card.colors || card.card_faces?.[0]?.colors || []).join(',') || ((card.type_line || '').includes('Land') ? 'Land' : 'C');
+                        const key = `${card.id}-nonfoil`;
+
+                        const saveRes = await fetch('/api/cards', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${token}`
+                            },
+                            body: JSON.stringify({
+                                key,
+                                scryfall_id: card.id,
+                                name: card.name,
+                                set_code: (card.set || '').toUpperCase(),
+                                set_name: card.set_name || '',
+                                collector_number: card.collector_number || '',
+                                finish: 'nonfoil',
+                                quantity: matchEntry.qty,
+                                price_usd: priceUsd,
+                                sale_price: for_sale ? priceUsd : null,
+                                for_sale,
+                                condition: 'NM',
+                                category: 'singles',
+                                colors,
+                                image_url: imageUrl,
+                                added_at: new Date().toISOString()
+                            })
+                        });
+                        if (saveRes.ok) savedCount++;
                     }
 
-                    // Persist session token & seller info
-                    localStorage.setItem('mtg_vault_token', data.token);
-                    localStorage.setItem('mtg_vault_seller', data.seller_id);
-                    localStorage.setItem('mtg_vault_display_name', data.display_name || data.seller_id);
-
-                    // Reveal the main Vault app and update store links
-                    landingGate.classList.add('hidden');
-                    vaultApp.classList.remove('hidden');
-
-                    const storeUrl = `/store.html?seller=${encodeURIComponent(data.seller_id)}`;
-                    const storeLinkEl = document.getElementById('storeLink');
-                    const statStoreLinkEl = document.getElementById('statStoreLink');
-                    if (storeLinkEl) storeLinkEl.href = storeUrl;
-                    if (statStoreLinkEl) statStoreLinkEl.href = storeUrl;
-
-                    const authBtnEl = document.getElementById('authBtn');
-                    if (authBtnEl) authBtnEl.textContent = `${data.display_name || data.seller_id} (Sign Out)`;
-
-                    // Trigger collection reload if defined
-                    if (typeof loadCollection === 'function') {
-                        loadCollection();
-                    }
+                    decklistStatus.className = 'text-xs text-emerald-400';
+                    decklistStatus.textContent = `Imported ${savedCount} card(s)!` + (notFound.length ? ` (${notFound.length} not found)` : '');
+                    if (savedCount > 0) decklistInput.value = '';
+                    if (typeof loadCollection === 'function') loadCollection();
                 } catch (err) {
-                    landingAuthError.textContent = err.message;
-                    landingAuthError.classList.remove('hidden');
+                    decklistStatus.className = 'text-xs text-rose-400';
+                    decklistStatus.textContent = 'Import failed: ' + err.message;
                 } finally {
-                    landingSubmitBtn.disabled = false;
+                    decklistSubmitBtn.disabled = false;
+                    decklistSubmitBtn.textContent = 'Import Cards to Vault';
                 }
             });
         }
