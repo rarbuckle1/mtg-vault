@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.5.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.6.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -544,6 +544,62 @@
                     <p class="text-xs font-semibold text-white">Generic Vault CSV</p>
                     <p class="text-[11px] text-slate-400">Full backup including prices, store status, and category</p>
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- v2.6.0: Card Quick-Detail / Edit Modal -->
+    <div id="cardDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="detailModalTitle" class="text-base font-bold text-white">Card Name</h3>
+                    <p id="detailModalMeta" class="text-xs text-slate-400">SET • #001</p>
+                </div>
+                <button id="closeDetailModalBtn" type="button" class="text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-4">
+                <img id="detailModalImg" src="" alt="" class="w-36 h-auto rounded-xl bg-slate-950 border border-slate-800 object-cover mx-auto sm:mx-0 shrink-0" />
+                <form id="detailModalForm" class="flex-1 space-y-3">
+                    <input type="hidden" id="detailModalKey" />
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Finish</label>
+                            <select id="detailModalFinish" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <option value="nonfoil">Nonfoil</option>
+                                <option value="foil">Foil</option>
+                                <option value="etched">Etched Foil</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Condition</label>
+                            <select id="detailModalCondition" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <option value="NM">Near Mint (NM)</option>
+                                <option value="LP">Lightly Played (LP)</option>
+                                <option value="MP">Moderately Played (MP)</option>
+                                <option value="HP">Heavily Played (HP)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Quantity</label>
+                            <input id="detailModalQty" type="number" min="1" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Sale Price ($)</label>
+                            <input id="detailModalSalePrice" type="number" step="0.01" min="0" placeholder="Market price" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+                        </div>
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
+                        <input id="detailModalForSale" type="checkbox" class="accent-amber-500 rounded w-4 h-4" />
+                        <span>Listed for sale on Storefront</span>
+                    </label>
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                        <button id="detailModalDeleteBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-semibold transition">Delete</button>
+                        <button id="detailModalSaveBtn" type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Save Changes</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -1448,6 +1504,129 @@
                 }
                 const btn = e.target.closest('button[data-export-format]');
                 if (btn) runCsvExport(btn.getAttribute('data-export-format'));
+            });
+        }
+
+        // v2.6.0: Card Quick-Detail / Edit Modal & Undo Last Delete
+        const cardDetailModal = document.getElementById('cardDetailModal');
+        const closeDetailModalBtn = document.getElementById('closeDetailModalBtn');
+        const detailModalForm = document.getElementById('detailModalForm');
+        const detailModalDeleteBtn = document.getElementById('detailModalDeleteBtn');
+        const detailModalSaveBtn = document.getElementById('detailModalSaveBtn');
+        let lastDeletedCard = null;
+
+        function showUndoToast(card) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur bg-slate-900/95 border-amber-500/40 text-slate-100';
+            toast.innerHTML = `<span>Removed <strong>${card.name}</strong></span><button type="button" class="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px]">Undo</button>`;
+            const undoBtn = toast.querySelector('button');
+            undoBtn.addEventListener('click', async () => {
+                const token = localStorage.getItem('mtg_vault_token');
+                if (!token || !card) return;
+                await fetch('/api/cards', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(card)
+                });
+                toast.remove();
+                showToast(`Restored ${card.name}!`, 'success');
+                if (typeof loadCollection === 'function') loadCollection();
+            });
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        function openCardDetailModal(card) {
+            if (!cardDetailModal || !card) return;
+            document.getElementById('detailModalKey').value = card.key;
+            document.getElementById('detailModalTitle').textContent = card.name;
+            document.getElementById('detailModalMeta').textContent = `${card.set_name || card.set_code} • #${card.collector_number || '—'} • Market $${Number(card.price_usd || 0).toFixed(2)}`;
+            document.getElementById('detailModalImg').src = card.image_url || 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
+            document.getElementById('detailModalFinish').value = card.finish || 'nonfoil';
+            document.getElementById('detailModalCondition').value = card.condition || 'NM';
+            document.getElementById('detailModalQty').value = card.quantity || 1;
+            document.getElementById('detailModalSalePrice').value = card.sale_price !== null && card.sale_price !== undefined ? Number(card.sale_price).toFixed(2) : '';
+            document.getElementById('detailModalForSale').checked = !!card.for_sale;
+            cardDetailModal.classList.remove('hidden');
+            cardDetailModal.classList.add('flex');
+        }
+
+        function closeCardDetailModal() {
+            if (!cardDetailModal) return;
+            cardDetailModal.classList.add('hidden');
+            cardDetailModal.classList.remove('flex');
+        }
+
+        if (closeDetailModalBtn) closeDetailModalBtn.addEventListener('click', closeCardDetailModal);
+        if (cardDetailModal) {
+            cardDetailModal.addEventListener('click', (e) => {
+                if (e.target === cardDetailModal) closeCardDetailModal();
+            });
+        }
+
+        if (detailModalForm) {
+            detailModalForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const token = localStorage.getItem('mtg_vault_token');
+                const key = document.getElementById('detailModalKey').value;
+                const list = window.collectionCards || [];
+                const card = list.find(c => c.key === key);
+                if (!token || !card) return;
+
+                const rawSale = document.getElementById('detailModalSalePrice').value.trim();
+                const updated = {
+                    ...card,
+                    finish: document.getElementById('detailModalFinish').value,
+                    condition: document.getElementById('detailModalCondition').value,
+                    quantity: Math.max(1, parseInt(document.getElementById('detailModalQty').value, 10) || 1),
+                    sale_price: rawSale === '' ? null : Math.max(0.01, Number(rawSale)),
+                    for_sale: document.getElementById('detailModalForSale').checked ? 1 : 0
+                };
+
+                detailModalSaveBtn.disabled = true;
+                detailModalSaveBtn.textContent = 'Saving...';
+                try {
+                    const res = await fetch('/api/cards', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify(updated)
+                    });
+                    if (!res.ok) throw new Error('Could not save changes.');
+                    closeCardDetailModal();
+                    showToast(`Updated ${card.name}!`, 'success');
+                    if (typeof loadCollection === 'function') loadCollection();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                } finally {
+                    detailModalSaveBtn.disabled = false;
+                    detailModalSaveBtn.textContent = 'Save Changes';
+                }
+            });
+        }
+
+        if (detailModalDeleteBtn) {
+            detailModalDeleteBtn.addEventListener('click', async () => {
+                const token = localStorage.getItem('mtg_vault_token');
+                const key = document.getElementById('detailModalKey').value;
+                const list = window.collectionCards || [];
+                const card = list.find(c => c.key === key);
+                if (!token || !card) return;
+
+                lastDeletedCard = { ...card };
+                const res = await fetch(`/api/cards?key=${encodeURIComponent(key)}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    closeCardDetailModal();
+                    showUndoToast(lastDeletedCard);
+                    if (typeof loadCollection === 'function') loadCollection();
+                }
             });
         }
     </script>
