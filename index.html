@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.7.1</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -198,6 +198,9 @@
                 />
                 <button id="searchBtn" type="submit" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold transition">
                     🔍 Search Scryfall
+                </button>
+                <button id="clearSearchBtn" type="button" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">
+                    Clear
                 </button>
             </form>
             <p id="searchStatus" class="hidden text-xs text-slate-400"></p>
@@ -687,42 +690,42 @@
                         landingAuthError.textContent = 'Enter a Seller ID and a password (at least 4 characters).';
                         landingAuthError.classList.remove('hidden');
                     }
-                    return;
+        // v2.2.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs or closes modals)
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) || '';
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+            if (e.key === '/' && !isTyping) {
+                e.preventDefault();
+                const si = document.getElementById('searchInput');
+                if (si) si.focus();
+            } else if (e.key === 'Escape') {
+                const csvModal = document.getElementById('csvExportModal');
+                const detailModal = document.getElementById('cardDetailModal');
+                if (csvModal && !csvModal.classList.contains('hidden')) {
+                    csvModal.classList.add('hidden');
+                    csvModal.classList.remove('flex');
                 }
-
-                landingSubmitBtn.disabled = true;
-                landingSubmitBtn.textContent = landingAuthMode === 'register' ? 'Creating Account...' : 'Signing In...';
-                try {
-                    const endpoint = landingAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
-                    const res = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ seller_id: sellerId, password, display_name: displayName })
-                    });
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.error || 'Authentication failed.');
-
-                    localStorage.setItem('mtg_vault_token', data.token);
-                    localStorage.setItem('mtg_vault_seller', data.seller_id || sellerId);
-                    localStorage.setItem('mtg_vault_display_name', data.display_name || displayName);
-
-                    const authBtnEl = document.getElementById('authBtn');
-                    if (authBtnEl) authBtnEl.textContent = `${data.display_name || displayName} (Sign Out)`;
-                    syncStoreLinks(data.seller_id || sellerId);
-
-                    landingGate.classList.add('hidden');
-                    vaultApp.classList.remove('hidden');
-                    showToast(`Welcome back, ${data.display_name || displayName}!`, 'success');
-                    if (typeof loadCollection === 'function') loadCollection();
-                } catch (err) {
-                    if (landingAuthError) {
-                        landingAuthError.textContent = err.message;
-                        landingAuthError.classList.remove('hidden');
-                    }
-                } finally {
-                    landingSubmitBtn.disabled = false;
-                    landingSubmitBtn.textContent = landingAuthMode === 'register' ? 'Create Vault Account' : 'Enter Vault';
+                if (detailModal && !detailModal.classList.contains('hidden')) {
+                    detailModal.classList.add('hidden');
+                    detailModal.classList.remove('flex');
                 }
+                if (isTyping) e.target.blur();
+            }
+        });
+
+        // v2.8.0: One-click Clear Search Results button
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        if (clearSearchBtn) {
+            clearSearchBtn.addEventListener('click', () => {
+                const si = document.getElementById('searchInput');
+                const sr = document.getElementById('searchResults');
+                const ss = document.getElementById('searchStatus');
+                if (si) {
+                    si.value = '';
+                    si.focus();
+                }
+                if (sr) sr.innerHTML = '';
+                if (ss) ss.classList.add('hidden');
             });
         }
 
