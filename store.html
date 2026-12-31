@@ -11,88 +11,217 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
         .store-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-        .store-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.5); }
+        .store-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.6); }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
-    <!-- Public Store Header -->
-    <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <!-- Global Sticky Header -->
+    <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 lg:gap-5">
+            <!-- Brand -->
+            <a href="/" class="flex items-center gap-2.5 shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
                     </svg>
                 </div>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">MTG Vault Store</h1>
-                    <p class="text-xs text-slate-400">Direct Singles • Ships Safely in Top Loaders</p>
+                <div class="hidden sm:block">
+                    <h1 class="text-base font-bold tracking-tight text-white leading-tight">MTG Vault Store</h1>
+                    <p id="headerSellerSub" class="text-[11px] text-slate-400">Store &gt; default's Vault</p>
                 </div>
+            </a>
+
+            <!-- Global Search Bar -->
+            <div class="flex-1 min-w-[200px] max-w-2xl relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"></path>
+                </svg>
+                <input
+                    id="searchInput"
+                    type="text"
+                    placeholder="Search singles, sets, foils, or card text..."
+                    class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
             </div>
 
-            <button id="openCartBtn" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-sm font-semibold transition flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                </svg>
-                Cart (<span id="cartCount">0</span>)
-            </button>
+            <!-- Seller Badge & Actions -->
+            <div class="flex items-center gap-2 ml-auto shrink-0">
+                <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+                    <span class="text-slate-300 font-medium">Seller: <strong id="sellerBadgeName" class="text-white">default</strong></span>
+                    <span class="text-slate-700">|</span>
+                    <span class="text-amber-400 font-semibold">★ 4.9</span>
+                    <span class="text-slate-400">(Verified)</span>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold text-[10px]">Top Rated</span>
+                </div>
+
+                <a href="/" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+                    ← Back to Vault
+                </a>
+
+                <button id="openCartBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    <span>Cart (<span id="cartCount">0</span>)</span>
+                    <span id="cartBtnTotal" class="hidden sm:inline opacity-85">• $0.00</span>
+                </button>
+            </div>
         </div>
     </header>
 
-    <!-- Main Storefront Content -->
-    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+    <!-- Free Shipping Announcement Bar -->
+    <div class="bg-amber-500/10 border-b border-amber-500/20 text-amber-300 text-xs font-medium py-2 px-4 text-center">
+        🚀 <strong>FREE SHIPPING</strong> ON ORDERS OVER <strong>$35</strong> • Orders ship within 24 hours in top loaders with tracking
+    </div>
 
-        <!-- Filters -->
-        <section class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-            <input
-                id="searchInput"
-                type="text"
-                placeholder="Search available singles..."
-                class="flex-1 max-w-md px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-            />
-            <div class="flex flex-wrap gap-2">
-                <select id="finishSelect" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    <option value="all">All Finishes</option>
-                    <option value="nonfoil">Nonfoil</option>
-                    <option value="foil">Foil</option>
-                    <option value="etched">Etched</option>
-                </select>
-                <select id="sortSelect" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+    <!-- Main Layout: Left Sidebar + Product Grid -->
+    <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+
+        <!-- Mobile Filter Toggle -->
+        <button id="mobileFilterBtn" type="button" class="lg:hidden w-full py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-white flex items-center justify-between">
+            <span>Filters &amp; Categories</span>
+            <span class="text-xs text-amber-400">Show / Hide</span>
+        </button>
+
+        <!-- Left Sidebar Faceted Filters -->
+        <aside id="filterSidebar" class="hidden lg:block w-full lg:w-64 shrink-0 space-y-6 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 h-fit">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Filters</h2>
+                <button id="resetFiltersBtn" type="button" class="text-xs text-amber-400 hover:underline">Reset All</button>
+            </div>
+
+            <!-- Categories -->
+            <div class="space-y-2">
+                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Categories</h3>
+                <div id="categoryFilterList" class="space-y-1 text-sm">
+                    <button type="button" data-cat="all" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 font-medium">All Products</button>
+                    <button type="button" data-cat="singles" class="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Singles</button>
+                    <button type="button" data-cat="sealed" class="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Sealed Product</button>
+                    <button type="button" data-cat="accessories" class="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Accessories</button>
+                    <button type="button" data-cat="lots" class="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Lots &amp; Collections</button>
+                </div>
+            </div>
+
+            <!-- Set / Expansion -->
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Set / Expansion</h3>
+                <div id="setFilterList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs text-slate-300">
+                    <p class="text-slate-500">Loading sets...</p>
+                </div>
+            </div>
+
+            <!-- Condition -->
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Condition</h3>
+                <div class="space-y-1.5 text-xs text-slate-300">
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="condition" value="NM" class="accent-amber-500 rounded"> Near Mint (NM)</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="condition" value="LP" class="accent-amber-500 rounded"> Lightly Played (LP)</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="condition" value="MP" class="accent-amber-500 rounded"> Moderately Played (MP)</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="condition" value="HP" class="accent-amber-500 rounded"> Heavily Played (HP)</label>
+                </div>
+            </div>
+
+            <!-- Finish -->
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Finish</h3>
+                <div id="finishFilterList" class="space-y-1.5 text-xs text-slate-300">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="flex items-center gap-2"><input type="checkbox" name="finish" value="foil" class="accent-amber-500 rounded"> Foil</span>
+                        <span id="count-foil" class="text-slate-500">(0)</span>
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="flex items-center gap-2"><input type="checkbox" name="finish" value="nonfoil" class="accent-amber-500 rounded"> Non-foil</span>
+                        <span id="count-nonfoil" class="text-slate-500">(0)</span>
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="flex items-center gap-2"><input type="checkbox" name="finish" value="etched" class="accent-amber-500 rounded"> Etched Foil</span>
+                        <span id="count-etched" class="text-slate-500">(0)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Color -->
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Color</h3>
+                <div class="grid grid-cols-2 gap-1.5 text-xs text-slate-300">
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="W" class="accent-amber-500 rounded"> White</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="U" class="accent-amber-500 rounded"> Blue</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="B" class="accent-amber-500 rounded"> Black</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="R" class="accent-amber-500 rounded"> Red</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="G" class="accent-amber-500 rounded"> Green</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="M" class="accent-amber-500 rounded"> Multi</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="C" class="accent-amber-500 rounded"> Colorless</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="Land" class="accent-amber-500 rounded"> Land</label>
+                </div>
+            </div>
+
+            <!-- Price Range -->
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <div class="flex items-center justify-between text-xs">
+                    <h3 class="font-semibold text-white uppercase tracking-wider">Max Price</h3>
+                    <span id="priceRangeLabel" class="text-emerald-400 font-semibold">$500+</span>
+                </div>
+                <input id="priceRangeInput" type="range" min="1" max="500" value="500" class="w-full accent-amber-500 cursor-pointer" />
+                <div class="flex justify-between text-[10px] text-slate-500">
+                    <span>$1</span>
+                    <span>$250</span>
+                    <span>$500+</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Product Catalog Area -->
+        <main class="flex-1 space-y-4 min-w-0">
+            <!-- Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p id="resultsCount" class="text-sm text-slate-400">Loading inventory...</p>
+                <select id="sortSelect" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
                     <option value="name_asc">Sort: Name (A–Z)</option>
                     <option value="price_desc">Sort: Price (High–Low)</option>
                     <option value="price_asc">Sort: Price (Low–High)</option>
+                    <option value="qty_asc">Sort: Low Stock First</option>
                 </select>
             </div>
-        </section>
 
-        <!-- Empty / Loading State -->
-        <div id="storeStatus" class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-10 text-center text-slate-400">
-            Loading available cards...
-        </div>
+            <!-- Status / Empty State -->
+            <div id="storeStatus" class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-10 text-center text-slate-400">
+                Loading available cards...
+            </div>
 
-        <!-- Card Grid -->
-        <div id="storeGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
-    </main>
+            <!-- Card Grid -->
+            <div id="storeGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </main>
+    </div>
 
-    <!-- Slide-Over Cart Drawer -->
+    <!-- Slide-Over Shopping Cart Drawer -->
     <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
         <div id="cartBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
         <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-900 border-l border-slate-800 flex flex-col shadow-2xl">
             <div class="p-5 border-b border-slate-800 flex items-center justify-between">
-                <h2 class="text-lg font-bold text-white">Your Cart</h2>
-                <button id="closeCartBtn" class="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+                <h2 class="text-lg font-bold text-white">Shopping Cart (<span id="drawerItemCount">0 items</span>)</h2>
+                <button id="closeCartBtn" type="button" class="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
             </div>
             <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
-            <div class="p-5 border-t border-slate-800 space-y-4">
-                <div class="flex items-center justify-between text-base font-bold">
-                    <span class="text-slate-300">Subtotal</span>
-                    <span id="cartSubtotal" class="text-emerald-400">$0.00</span>
+            <div class="p-5 border-t border-slate-800 space-y-3 bg-slate-950/60">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-slate-400">Subtotal</span>
+                    <span id="cartSubtotal" class="text-white font-semibold">$0.00</span>
                 </div>
-                <button id="checkoutBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
-                    Checkout with Stripe
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-slate-400">Shipping</span>
+                    <span id="cartShipping" class="font-semibold text-emerald-400">FREE</span>
+                </div>
+                <p id="freeShipHint" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5 text-center"></p>
+                <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-base font-bold">
+                    <span class="text-slate-200">Estimated Total</span>
+                    <span id="cartTotal" class="text-emerald-400">$0.00</span>
+                </div>
+                <button id="checkoutBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold transition flex items-center justify-center gap-2">
+                    <span>Checkout with Stripe</span>
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold tracking-wide lowercase">stripe</span>
                 </button>
-                <p id="checkoutNote" class="hidden text-xs text-amber-300 text-center"></p>
+                <p id="checkoutNote" class="hidden text-xs text-rose-400 text-center"></p>
             </div>
         </aside>
     </div>
@@ -103,24 +232,44 @@
 
     <script>
         const PLACEHOLDER_IMG = 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
+        const FREE_SHIPPING_THRESHOLD = 35;
+        const FLAT_SHIPPING_RATE = 3.99;
+
+        const SELLER_ID = (new URLSearchParams(window.location.search).get('seller') || 'default').trim().toLowerCase();
+        document.getElementById('headerSellerSub').textContent = `Store > ${SELLER_ID}'s Vault`;
+        document.getElementById('sellerBadgeName').textContent = SELLER_ID;
+
         const storeGrid = document.getElementById('storeGrid');
         const storeStatus = document.getElementById('storeStatus');
+        const resultsCount = document.getElementById('resultsCount');
         const searchInput = document.getElementById('searchInput');
-        const finishSelect = document.getElementById('finishSelect');
         const sortSelect = document.getElementById('sortSelect');
+        const setFilterList = document.getElementById('setFilterList');
+        const categoryFilterList = document.getElementById('categoryFilterList');
+        const priceRangeInput = document.getElementById('priceRangeInput');
+        const priceRangeLabel = document.getElementById('priceRangeLabel');
+        const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+        const mobileFilterBtn = document.getElementById('mobileFilterBtn');
+        const filterSidebar = document.getElementById('filterSidebar');
+
         const openCartBtn = document.getElementById('openCartBtn');
         const closeCartBtn = document.getElementById('closeCartBtn');
         const cartDrawer = document.getElementById('cartDrawer');
         const cartBackdrop = document.getElementById('cartBackdrop');
         const cartItems = document.getElementById('cartItems');
         const cartCount = document.getElementById('cartCount');
+        const cartBtnTotal = document.getElementById('cartBtnTotal');
+        const drawerItemCount = document.getElementById('drawerItemCount');
         const cartSubtotal = document.getElementById('cartSubtotal');
+        const cartShipping = document.getElementById('cartShipping');
+        const freeShipHint = document.getElementById('freeShipHint');
+        const cartTotal = document.getElementById('cartTotal');
         const checkoutBtn = document.getElementById('checkoutBtn');
         const checkoutNote = document.getElementById('checkoutNote');
 
-        const SELLER_ID = (new URLSearchParams(window.location.search).get('seller') || 'default').trim().toLowerCase();
         let listings = [];
         let cart = {};
+        let selectedCategory = 'all';
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -133,11 +282,55 @@
             return Number.isFinite(p) ? p : 0;
         }
 
+        function getCheckedValues(name) {
+            return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(el => el.value);
+        }
+
+        function matchesColorFilter(cardColorsStr, selectedColors) {
+            if (selectedColors.length === 0) return true;
+            const raw = String(cardColorsStr || '').trim();
+            if (!raw) return false;
+            if (raw === 'Land') return selectedColors.includes('Land');
+            if (raw === 'C') return selectedColors.includes('C');
+            const cols = raw.split(',').map(s => s.trim()).filter(Boolean);
+            if (selectedColors.includes('M') && cols.length > 1) return true;
+            return selectedColors.some(c => cols.includes(c));
+        }
+
+        function buildSidebarCounts() {
+            // Sets
+            const setCounts = {};
+            const finishCounts = { foil: 0, nonfoil: 0, etched: 0 };
+            for (const c of listings) {
+                const s = (c.set_code || '').toUpperCase();
+                if (s) setCounts[s] = (setCounts[s] || 0) + 1;
+                if (c.finish === 'foil') finishCounts.foil++;
+                else if (c.finish === 'etched') finishCounts.etched++;
+                else finishCounts.nonfoil++;
+            }
+            document.getElementById('count-foil').textContent = `(${finishCounts.foil})`;
+            document.getElementById('count-nonfoil').textContent = `(${finishCounts.nonfoil})`;
+            document.getElementById('count-etched').textContent = `(${finishCounts.etched})`;
+
+            const setKeys = Object.keys(setCounts).sort();
+            if (setKeys.length === 0) {
+                setFilterList.innerHTML = `<p class="text-slate-500">No sets in stock</p>`;
+            } else {
+                setFilterList.innerHTML = setKeys.map(code => `
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="flex items-center gap-2"><input type="checkbox" name="set" value="${escapeHtml(code)}" class="accent-amber-500 rounded"> ${escapeHtml(code)}</span>
+                        <span class="text-slate-500">(${setCounts[code]})</span>
+                    </label>
+                `).join('');
+            }
+        }
+
         async function loadStore() {
             try {
                 const res = await fetch(`/api/store?seller=${encodeURIComponent(SELLER_ID)}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 listings = await res.json();
+                buildSidebarCounts();
                 renderStore();
             } catch (err) {
                 console.error('Failed to load store:', err);
@@ -148,40 +341,62 @@
 
         function renderStore() {
             const q = searchInput.value.trim().toLowerCase();
-            const finish = finishSelect.value;
             const sort = sortSelect.value;
+            const selectedSets = getCheckedValues('set');
+            const selectedConds = getCheckedValues('condition');
+            const selectedFinishes = getCheckedValues('finish');
+            const selectedColors = getCheckedValues('color');
+            const maxPrice = Number(priceRangeInput.value) || 500;
+            const unlimitedPrice = maxPrice >= 500;
 
             let filtered = listings.filter(c => {
-                const matchesQ = !q || c.name.toLowerCase().includes(q) || (c.set_code || '').toLowerCase().includes(q) || (c.set_name || '').toLowerCase().includes(q);
-                const matchesFinish = finish === 'all' || c.finish === finish;
-                return matchesQ && matchesFinish;
+                const matchesQ = !q ||
+                    c.name.toLowerCase().includes(q) ||
+                    (c.set_code || '').toLowerCase().includes(q) ||
+                    (c.set_name || '').toLowerCase().includes(q) ||
+                    (c.finish || '').toLowerCase().includes(q);
+                const cat = (c.category || 'singles').toLowerCase();
+                const matchesCat = selectedCategory === 'all' || cat === selectedCategory;
+                const matchesSet = selectedSets.length === 0 || selectedSets.includes((c.set_code || '').toUpperCase());
+                const cond = (c.condition || 'NM').toUpperCase();
+                const matchesCond = selectedConds.length === 0 || selectedConds.includes(cond);
+                const matchesFinish = selectedFinishes.length === 0 || selectedFinishes.includes(c.finish);
+                const matchesColor = matchesColorFilter(c.colors, selectedColors);
+                const price = getPrice(c);
+                const matchesPrice = unlimitedPrice || price <= maxPrice;
+                return matchesQ && matchesCat && matchesSet && matchesCond && matchesFinish && matchesColor && matchesPrice;
             });
 
             if (sort === 'price_desc') filtered.sort((a, b) => getPrice(b) - getPrice(a));
             else if (sort === 'price_asc') filtered.sort((a, b) => getPrice(a) - getPrice(b));
+            else if (sort === 'qty_asc') filtered.sort((a, b) => (a.quantity || 0) - (b.quantity || 0));
             else filtered.sort((a, b) => a.name.localeCompare(b.name));
+
+            resultsCount.textContent = `Showing ${filtered.length} of ${listings.length} listings`;
 
             if (filtered.length === 0) {
                 storeGrid.innerHTML = '';
                 storeStatus.classList.remove('hidden');
                 storeStatus.textContent = listings.length === 0
                     ? 'No cards are currently listed for sale. Check back soon!'
-                    : 'No matching cards found.';
+                    : 'No matching cards found. Try clearing a filter.';
                 return;
             }
 
             storeStatus.classList.add('hidden');
             storeGrid.innerHTML = filtered.map(card => {
                 const price = getPrice(card);
+                const cond = card.condition || 'NM';
+                const lowStock = card.quantity === 1;
                 const badge = card.finish === 'foil'
                     ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                     : card.finish === 'etched'
                         ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
-                        : 'bg-slate-800 text-slate-300 border-slate-700';
+                        : 'bg-slate-800/90 text-slate-300 border-slate-700';
 
                 return `
                     <article class="store-card bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-                        <div class="relative bg-slate-950 p-2">
+                        <div class="relative bg-slate-950 p-2.5">
                             <img
                                 src="${escapeHtml(card.image_url || PLACEHOLDER_IMG)}"
                                 alt="${escapeHtml(card.name)}"
@@ -191,18 +406,26 @@
                             <span class="absolute top-4 right-4 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${badge}">
                                 ${escapeHtml(card.finish)}
                             </span>
+                            ${lowStock ? `<span class="absolute bottom-4 left-4 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600/95 text-white shadow">🔥 Only 1 Left</span>` : ''}
                         </div>
                         <div class="p-3.5 flex flex-col gap-2 flex-1">
                             <div>
-                                <h3 class="font-semibold text-sm text-white truncate" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
-                                <p class="text-xs text-slate-400 truncate">${escapeHtml(card.set_code)} #${escapeHtml(card.collector_number)} • ${card.quantity} in stock</p>
+                                <h3 class="font-bold text-sm text-white truncate" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
+                                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(card.set_name || card.set_code)} • ${escapeHtml(cond)} • #${escapeHtml(card.collector_number)}</p>
+                                <p class="text-[11px] text-slate-500">Seller: ${escapeHtml(SELLER_ID)}</p>
                             </div>
-                            <div class="mt-auto pt-2 flex items-center justify-between gap-2">
-                                <span class="text-base font-bold text-emerald-400">$${price.toFixed(2)}</span>
-                                <button type="button" data-add="${escapeHtml(card.key)}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-xs font-semibold transition">
-                                    Add to Cart
-                                </button>
+                            <div class="mt-auto pt-2 flex items-center justify-between">
+                                <span class="text-lg font-bold text-emerald-400">$${price.toFixed(2)}</span>
+                                <span class="text-xs font-medium ${lowStock ? 'text-amber-400' : 'text-emerald-400'}">
+                                    ${lowStock ? 'Only 1 left' : `${card.quantity} in stock`}
+                                </span>
                             </div>
+                            <button type="button" data-add="${escapeHtml(card.key)}" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4"></path>
+                                </svg>
+                                Add to Cart
+                            </button>
                         </div>
                     </article>
                 `;
@@ -213,8 +436,25 @@
             const entries = Object.values(cart);
             const totalItems = entries.reduce((sum, item) => sum + item.qty, 0);
             const subtotal = entries.reduce((sum, item) => sum + item.qty * item.price, 0);
+            const qualifiesFreeShip = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0;
+            const shipping = qualifiesFreeShip ? 0 : FLAT_SHIPPING_RATE;
+            const total = subtotal + shipping;
+
             cartCount.textContent = totalItems;
+            cartBtnTotal.textContent = `• $${subtotal.toFixed(2)}`;
+            drawerItemCount.textContent = `${totalItems} item${totalItems === 1 ? '' : 's'}`;
             cartSubtotal.textContent = `$${subtotal.toFixed(2)}`;
+            cartShipping.textContent = shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`;
+            cartShipping.className = shipping === 0 ? 'font-semibold text-emerald-400' : 'font-semibold text-white';
+            cartTotal.textContent = `$${total.toFixed(2)}`;
+
+            if (subtotal > 0 && subtotal < FREE_SHIPPING_THRESHOLD) {
+                const diff = (FREE_SHIPPING_THRESHOLD - subtotal).toFixed(2);
+                freeShipHint.textContent = `Add $${diff} more to unlock FREE Shipping!`;
+                freeShipHint.classList.remove('hidden');
+            } else {
+                freeShipHint.classList.add('hidden');
+            }
 
             if (entries.length === 0) {
                 cartItems.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Your cart is empty.</p>`;
@@ -223,10 +463,11 @@
 
             cartItems.innerHTML = entries.map(item => `
                 <div class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-                    <img src="${escapeHtml(item.image_url || PLACEHOLDER_IMG)}" class="w-12 h-auto rounded-lg shrink-0" />
+                    <img src="${escapeHtml(item.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" class="w-12 h-auto rounded-lg shrink-0" />
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</p>
-                        <p class="text-xs text-slate-400">${escapeHtml(item.set_code)} • ${escapeHtml(item.finish)} • $${item.price.toFixed(2)}</p>
+                        <p class="text-[11px] text-slate-400">${escapeHtml(item.set_code)} • ${escapeHtml(item.finish)} • ${escapeHtml(item.condition || 'NM')}</p>
+                        <p class="text-xs font-semibold text-emerald-400">$${item.price.toFixed(2)}</p>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <button type="button" data-dec="${escapeHtml(item.key)}" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-900 text-white text-xs font-bold">−</button>
@@ -236,6 +477,41 @@
                 </div>
             `).join('');
         }
+
+        // Events
+        mobileFilterBtn.addEventListener('click', () => filterSidebar.classList.toggle('hidden'));
+        filterSidebar.addEventListener('change', renderStore);
+        searchInput.addEventListener('input', renderStore);
+        sortSelect.addEventListener('change', renderStore);
+        priceRangeInput.addEventListener('input', () => {
+            const v = Number(priceRangeInput.value);
+            priceRangeLabel.textContent = v >= 500 ? '$500+' : `$${v}`;
+            renderStore();
+        });
+        categoryFilterList.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-cat]');
+            if (!btn) return;
+            selectedCategory = btn.getAttribute('data-cat');
+            [...categoryFilterList.querySelectorAll('button')].forEach(b => {
+                b.className = b === btn
+                    ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 font-medium'
+                    : 'w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800';
+            });
+            renderStore();
+        });
+        resetFiltersBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            selectedCategory = 'all';
+            priceRangeInput.value = 500;
+            priceRangeLabel.textContent = '$500+';
+            filterSidebar.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            [...categoryFilterList.querySelectorAll('button')].forEach((b, i) => {
+                b.className = i === 0
+                    ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 font-medium'
+                    : 'w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800';
+            });
+            renderStore();
+        });
 
         storeGrid.addEventListener('click', (e) => {
             const btn = e.target.closest('button[data-add]');
@@ -269,12 +545,10 @@
             }
         });
 
-        searchInput.addEventListener('input', renderStore);
-        finishSelect.addEventListener('change', renderStore);
-        sortSelect.addEventListener('change', renderStore);
         openCartBtn.addEventListener('click', () => cartDrawer.classList.remove('hidden'));
         closeCartBtn.addEventListener('click', () => cartDrawer.classList.add('hidden'));
         cartBackdrop.addEventListener('click', () => cartDrawer.classList.add('hidden'));
+
         checkoutBtn.addEventListener('click', async () => {
             const entries = Object.values(cart);
             if (entries.length === 0) return;
@@ -301,7 +575,7 @@
                 checkoutNote.textContent = err.message;
                 checkoutNote.classList.remove('hidden');
                 checkoutBtn.disabled = false;
-                checkoutBtn.textContent = 'Checkout with Stripe';
+                checkoutBtn.innerHTML = '<span>Checkout with Stripe</span><span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold tracking-wide lowercase">stripe</span>';
             }
         });
 
