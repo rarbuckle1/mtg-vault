@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.1</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -690,7 +690,51 @@
                         landingAuthError.textContent = 'Enter a Seller ID and a password (at least 4 characters).';
                         landingAuthError.classList.remove('hidden');
                     }
-        // v2.2.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs or closes modals)
+                    return;
+                }
+
+                if (landingSubmitBtn) {
+                    landingSubmitBtn.disabled = true;
+                    landingSubmitBtn.textContent = landingAuthMode === 'register' ? 'Creating Account...' : 'Signing In...';
+                }
+
+                try {
+                    const endpoint = landingAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ seller_id: sellerId, password, display_name: displayName })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Authentication failed.');
+
+                    const activeSeller = data.seller_id || sellerId;
+                    const activeName = data.display_name || displayName || activeSeller;
+                    localStorage.setItem('mtg_vault_token', data.token);
+                    localStorage.setItem('mtg_vault_seller', activeSeller);
+                    localStorage.setItem('mtg_vault_display_name', activeName);
+
+                    if (landingGate) landingGate.classList.add('hidden');
+                    if (vaultApp) vaultApp.classList.remove('hidden');
+                    const authBtnEl = document.getElementById('authBtn');
+                    if (authBtnEl) authBtnEl.textContent = `${activeName} (Sign Out)`;
+                    if (typeof syncStoreLinks === 'function') syncStoreLinks(activeSeller);
+                    if (typeof loadCollection === 'function') loadCollection();
+                } catch (err) {
+                    if (landingAuthError) {
+                        landingAuthError.textContent = err.message;
+                        landingAuthError.classList.remove('hidden');
+                    }
+                } finally {
+                    if (landingSubmitBtn) {
+                        landingSubmitBtn.disabled = false;
+                        landingSubmitBtn.textContent = landingAuthMode === 'register' ? 'Create Vault Account' : 'Enter Vault';
+                    }
+                }
+            });
+        }
+
+        // v2.8.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs or closes modals)
         document.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName) || '';
             const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
