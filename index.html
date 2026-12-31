@@ -217,54 +217,35 @@
 
         <!-- Add Sealed Product / Accessories Panel -->
         <section id="sealedPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-            <div>
-                <h2 class="text-base font-semibold text-white">Add Sealed Product, Accessory, or Lot</h2>
-                <p class="text-xs text-slate-400 mt-0.5">Add booster boxes, bundles, commander decks, sleeves, or lots straight to your Vault &amp; Storefront.</p>
-            </div>
-            <form id="sealedForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="sm:col-span-2">
-                    <label for="sealedName" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Product Name *</label>
-                    <input id="sealedName" type="text" required placeholder="e.g., Modern Horizons 3 Play Booster Box" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <label for="sealedCategory" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Category *</label>
-                    <select id="sealedCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="sealed">Sealed Product</option>
-                        <option value="accessories">Accessories</option>
-                        <option value="lots">Lots &amp; Collections</option>
+                    <h2 class="text-base font-semibold text-white">Add Sealed Product (Auto Market Price)</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Search booster boxes, bundles, and commander decks powered by daily TCGCSV market data—no manual pricing or API key required.</p>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+                    <input id="sealedForSale" type="checkbox" checked class="accent-amber-500 rounded w-4 h-4" />
+                    <span>Auto-list on Storefront</span>
+                </label>
+            </div>
+            <form id="sealedSearchForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div class="sm:col-span-5">
+                    <label for="sealedGroupSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">1. Select Set / Expansion</label>
+                    <select id="sealedGroupSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="">Loading MTG sets...</option>
                     </select>
                 </div>
-                <div>
-                    <label for="sealedSetCode" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Set Code</label>
-                    <input id="sealedSetCode" type="text" placeholder="e.g., MH3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white uppercase placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                <div class="sm:col-span-5">
+                    <label for="sealedSearchInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">2. Filter Product (optional)</label>
+                    <input id="sealedSearchInput" type="text" placeholder="e.g., Play Booster Box, Bundle, Commander Deck..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
                 </div>
-                <div>
-                    <label for="sealedSetName" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Set / Expansion Name</label>
-                    <input id="sealedSetName" type="text" placeholder="e.g., Modern Horizons 3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                </div>
-                <div>
-                    <label for="sealedPrice" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Price (USD) *</label>
-                    <input id="sealedPrice" type="number" step="0.01" min="0" required placeholder="249.99" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                </div>
-                <div>
-                    <label for="sealedQty" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Quantity *</label>
-                    <input id="sealedQty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                </div>
-                <div>
-                    <label for="sealedImage" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Image URL (optional)</label>
-                    <input id="sealedImage" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                </div>
-                <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                        <input id="sealedForSale" type="checkbox" checked class="accent-amber-500 rounded w-4 h-4" />
-                        <span>Immediately list for sale on my Storefront</span>
-                    </label>
-                    <button id="sealedSubmitBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-                        + Save Product to Vault
+                <div class="sm:col-span-2 flex items-end">
+                    <button id="sealedSearchBtn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold transition">
+                        Search
                     </button>
                 </div>
             </form>
-            <p id="sealedStatus" class="hidden text-xs text-center"></p>
+            <p id="sealedStatus" class="hidden text-xs text-slate-400"></p>
+            <div id="sealedResults" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
         </section>
 
         <!-- Saved Collection Section with Faceted Sidebar -->
@@ -620,59 +601,138 @@
 
         if (tabSearchBtn) tabSearchBtn.addEventListener('click', () => setInputMode('search'));
         if (tabScannerBtn) tabScannerBtn.addEventListener('click', () => setInputMode('scanner'));
-        if (tabSealedBtn) tabSealedBtn.addEventListener('click', () => setInputMode('sealed'));
+        if (tabSealedBtn) tabSealedBtn.addEventListener('click', () => {
+            setInputMode('sealed');
+            if (typeof loadSealedGroups === 'function') loadSealedGroups();
+        });
 
-        // Add Sealed Product / Accessory / Lot Form Submit Handler
-        const sealedForm = document.getElementById('sealedForm');
+        // Keyless Sealed Product Search (TCGCSV -> Auto Market Price)
+        const sealedGroupSelect = document.getElementById('sealedGroupSelect');
+        const sealedSearchForm = document.getElementById('sealedSearchForm');
+        const sealedSearchInput = document.getElementById('sealedSearchInput');
+        const sealedSearchBtn = document.getElementById('sealedSearchBtn');
+        const sealedResults = document.getElementById('sealedResults');
         const sealedStatus = document.getElementById('sealedStatus');
-        const sealedSubmitBtn = document.getElementById('sealedSubmitBtn');
+        let sealedGroupsLoaded = false;
+        let sealedGroupsCache = [];
 
-        if (sealedForm) {
-            sealedForm.addEventListener('submit', async (e) => {
+        async function loadSealedGroups() {
+            if (sealedGroupsLoaded || !sealedGroupSelect) return;
+            try {
+                const res = await fetch('/api/sealed/groups');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                sealedGroupsCache = await res.json();
+                sealedGroupsLoaded = true;
+                sealedGroupSelect.innerHTML = `<option value="">-- Choose an MTG Set --</option>` +
+                    sealedGroupsCache.map(g => `<option value="${g.groupId}">${g.name}${g.abbreviation ? ` (${g.abbreviation})` : ''}</option>`).join('');
+            } catch (err) {
+                sealedGroupSelect.innerHTML = `<option value="">Could not load sets</option>`;
+                if (sealedStatus) {
+                    sealedStatus.textContent = 'Error loading MTG sets: ' + err.message;
+                    sealedStatus.className = 'text-xs text-rose-400';
+                }
+            }
+        }
+
+        if (sealedSearchForm) {
+            sealedSearchForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                sealedStatus.classList.add('hidden');
+                const groupId = sealedGroupSelect.value;
+                const q = sealedSearchInput.value.trim();
+                if (!groupId) return;
+
+                sealedSearchBtn.disabled = true;
+                sealedSearchBtn.textContent = 'Loading...';
+                sealedStatus.classList.remove('hidden');
+                sealedStatus.className = 'text-xs text-slate-400';
+                sealedStatus.textContent = 'Fetching sealed products & live market prices...';
+                sealedResults.innerHTML = '';
+
+                try {
+                    const res = await fetch(`/api/sealed/search?groupId=${encodeURIComponent(groupId)}&q=${encodeURIComponent(q)}`);
+                    const items = await res.json();
+                    if (!res.ok) throw new Error(items.error || 'Search failed.');
+
+                    if (!items.length) {
+                        sealedStatus.textContent = 'No sealed products found for that filter. Try clearing the product filter.';
+                        return;
+                    }
+
+                    const group = sealedGroupsCache.find(g => String(g.groupId) === String(groupId)) || { name: 'MTG', abbreviation: 'SEALED' };
+                    sealedStatus.textContent = `Found ${items.length} sealed product(s) in ${group.name}.`;
+
+                    sealedResults.innerHTML = items.map(item => `
+                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5">
+                            <img src="${item.image_url || 'https://placehold.co/300x300/1e293b/fbbf24?text=Sealed'}" onerror="this.onerror=null;this.src='https://placehold.co/300x300/1e293b/fbbf24?text=Sealed';" alt="${item.name.replace(/"/g, '&quot;')}" class="w-full h-40 object-contain rounded-xl bg-slate-900 p-2" />
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-semibold text-white line-clamp-2">${item.name}</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">${group.name}</p>
+                            </div>
+                            <div class="flex items-center justify-between pt-1">
+                                <span class="text-sm font-bold text-emerald-400">$${Number(item.market_price || 0).toFixed(2)}</span>
+                                <button type="button"
+                                    data-add-sealed="1"
+                                    data-id="${item.product_id}"
+                                    data-name="${item.name.replace(/"/g, '&quot;')}"
+                                    data-price="${item.market_price || 0}"
+                                    data-img="${(item.image_url || '').replace(/"/g, '&quot;')}"
+                                    data-set-code="${(group.abbreviation || 'SEALED').toUpperCase()}"
+                                    data-set-name="${(group.name || 'MTG').replace(/"/g, '&quot;')}"
+                                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                                    + Add to Vault
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (err) {
+                    sealedStatus.textContent = err.message;
+                    sealedStatus.className = 'text-xs text-rose-400';
+                } finally {
+                    sealedSearchBtn.disabled = false;
+                    sealedSearchBtn.textContent = 'Search';
+                }
+            });
+        }
+
+        if (sealedResults) {
+            sealedResults.addEventListener('click', async (e) => {
+                const btn = e.target.closest('button[data-add-sealed]');
+                if (!btn) return;
 
                 const token = localStorage.getItem('mtg_vault_token');
                 if (!token) {
-                    sealedStatus.textContent = 'Please sign in first to add products.';
-                    sealedStatus.className = 'text-xs text-center text-rose-400';
+                    sealedStatus.classList.remove('hidden');
+                    sealedStatus.className = 'text-xs text-rose-400';
+                    sealedStatus.textContent = 'Please sign in first to add sealed products.';
                     return;
                 }
 
-                const name = document.getElementById('sealedName').value.trim();
-                const category = document.getElementById('sealedCategory').value;
-                const set_code = (document.getElementById('sealedSetCode').value.trim() || 'SEALED').toUpperCase();
-                const set_name = document.getElementById('sealedSetName').value.trim() || set_code;
-                const price_usd = Math.max(0, parseFloat(document.getElementById('sealedPrice').value) || 0);
-                const quantity = Math.max(1, parseInt(document.getElementById('sealedQty').value, 10) || 1);
-                const image_url = document.getElementById('sealedImage').value.trim() ||
-                    `https://placehold.co/336x468/1e293b/fbbf24?text=${encodeURIComponent(name.slice(0, 18))}`;
                 const for_sale = document.getElementById('sealedForSale').checked ? 1 : 0;
-
-                const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32);
-                const key = `${category}-${set_code.toLowerCase()}-${slug}-${Date.now()}`;
+                const price_usd = Number(btn.getAttribute('data-price')) || 0;
+                const product_id = btn.getAttribute('data-id');
+                const key = `sealed-${product_id}`;
 
                 const payload = {
                     key,
                     scryfall_id: key,
-                    name,
-                    set_code,
-                    set_name,
-                    collector_number: category.toUpperCase(),
+                    name: btn.getAttribute('data-name'),
+                    set_code: btn.getAttribute('data-set-code'),
+                    set_name: btn.getAttribute('data-set-name'),
+                    collector_number: 'SEALED',
                     finish: 'nonfoil',
-                    quantity,
+                    quantity: 1,
                     price_usd,
                     sale_price: for_sale ? price_usd : null,
                     for_sale,
                     condition: 'NM',
-                    category,
+                    category: 'sealed',
                     colors: 'C',
-                    image_url,
+                    image_url: btn.getAttribute('data-img') || `https://placehold.co/336x468/1e293b/fbbf24?text=Sealed`,
                     added_at: new Date().toISOString()
                 };
 
-                sealedSubmitBtn.disabled = true;
-                sealedSubmitBtn.textContent = 'Saving...';
+                btn.disabled = true;
+                btn.textContent = 'Adding...';
 
                 try {
                     const res = await fetch('/api/cards', {
@@ -684,25 +744,19 @@
                         body: JSON.stringify(payload)
                     });
                     const data = await res.json();
-                    if (!res.ok) throw new Error(data.error || 'Could not save product.');
-
-                    sealedForm.reset();
-                    document.getElementById('sealedQty').value = 1;
-                    document.getElementById('sealedForSale').checked = true;
-
-                    sealedStatus.textContent = `Saved "${name}" to your Vault${for_sale ? ' and listed it on your Store!' : '!'}`;
-                    sealedStatus.className = 'text-xs text-center text-emerald-400';
-
-                    if (typeof loadCollection === 'function') {
-                        loadCollection();
-                    }
+                    if (!res.ok) throw new Error(data.error || 'Could not save sealed product.');
+                    btn.textContent = '✓ Added';
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-slate-700 text-emerald-300 text-xs font-semibold';
+                    if (typeof loadCollection === 'function') loadCollection();
                 } catch (err) {
+                    btn.disabled = false;
+                    btn.textContent = '+ Add to Vault';
+                    sealedStatus.classList.remove('hidden');
+                    sealedStatus.className = 'text-xs text-rose-400';
                     sealedStatus.textContent = err.message;
-                    sealedStatus.className = 'text-xs text-center text-rose-400';
-                } finally {
-                    sealedSubmitBtn.disabled = false;
-                    sealedSubmitBtn.textContent = '+ Save Product to Vault';
                 }
             });
         }
     </script>
+</body>
+</html>
