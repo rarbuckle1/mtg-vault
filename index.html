@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.3.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.4.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -514,16 +514,17 @@
                             <tbody id="ordersTableBody" class="divide-y divide-slate-800"></tbody>
                         </table>
                     </div>
-                </div>
-            </section>
-        </div>
-    </main>
-    </div>
+        // v2.4.0: Format daily price trend badge (↑ green / ↓ red)
+        function formatPriceTrend(card) {
+            const curr = Number(card.price_usd) || 0;
+            const prev = Number(card.prev_price_usd);
+            if (!Number.isFinite(prev) || prev <= 0 || Math.abs(curr - prev) < 0.01) return '';
+            const diff = curr - prev;
+            const arrow = diff > 0 ? '↑' : '↓';
+            const cls = diff > 0 ? 'text-emerald-400' : 'text-rose-400';
+            return `<span class="ml-1 text-[10px] font-semibold ${cls}" title="Previous: $${prev.toFixed(2)}">${arrow}$${Math.abs(diff).toFixed(2)}</span>`;
+        }
 
-    <!-- v2.2.0: Toast Notification Container -->
-    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
-
-    <script>
         // v2.2.0: Lightweight Toast Notification Helper
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
