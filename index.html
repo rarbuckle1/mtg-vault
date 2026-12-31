@@ -539,7 +539,17 @@
                 image_url: getCardImage(card),
                 added_at: new Date().toISOString(),
                 for_sale: 0,
-                sale_price: null
+                sale_price: null,
+                condition: 'NM',
+                category: 'singles',
+                colors: (() => {
+                    const typeLine = (card.type_line || '').toLowerCase();
+                    if (typeLine.includes('land')) return 'Land';
+                    const cols = Array.isArray(card.colors) && card.colors.length
+                        ? card.colors
+                        : (Array.isArray(card.color_identity) ? card.color_identity : []);
+                    return cols.length ? cols.join(',') : 'C';
+                })()
             };
             collection.unshift(entry);
             saveCollection();
