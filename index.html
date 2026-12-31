@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.1.2</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.2.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -82,6 +82,9 @@
                 <a id="storeLink" href="/store.html?seller=default" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
                     🛒 View Store
                 </a>
+                <button id="copyStoreLinkBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="Copy public storefront URL">
+                    📋 Copy Link
+                </button>
                 <button id="authBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition">
                     Sign In
                 </button>
@@ -517,7 +520,76 @@
     </main>
     </div>
 
+    <!-- v2.2.0: Toast Notification Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
     <script>
+        // v2.2.0: Lightweight Toast Notification Helper
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const palette = type === 'success'
+                ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+                : type === 'error'
+                    ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+                    : 'bg-slate-900/95 border-slate-700 text-slate-100';
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur transition-all duration-300 ${palette}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // v2.2.0: Keep Storefront links synced with the active signed-in seller
+        function syncStoreLinks(sellerId) {
+            const id = (sellerId || 'default').trim().toLowerCase();
+            const href = `/store.html?seller=${encodeURIComponent(id)}`;
+            const storeLinkEl = document.getElementById('storeLink');
+            const statStoreLinkEl = document.getElementById('statStoreLink');
+            if (storeLinkEl) storeLinkEl.href = href;
+            if (statStoreLinkEl) statStoreLinkEl.href = href;
+        }
+
+        // v2.2.0: Copy public Storefront URL to clipboard
+        const copyStoreLinkBtn = document.getElementById('copyStoreLinkBtn');
+        if (copyStoreLinkBtn) {
+            copyStoreLinkBtn.addEventListener('click', () => {
+                const seller = (localStorage.getItem('mtg_vault_seller') || 'default').trim().toLowerCase();
+                const fullUrl = `${window.location.origin}/store.html?seller=${encodeURIComponent(seller)}`;
+                const temp = document.createElement('textarea');
+                temp.value = fullUrl;
+                document.body.appendChild(temp);
+                temp.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(`Copied storefront link: ${fullUrl}`, 'success');
+                } catch {
+                    showToast('Could not copy link automatically.', 'error');
+                }
+                temp.remove();
+            });
+        }
+
+        // v2.2.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs)
+        document.addEventListener('keydown', (e) => {
+            const tag = (document.activeElement?.tagName || '').toLowerCase();
+            const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+            if (e.key === '/' && !isTyping) {
+                e.preventDefault();
+                const searchInputEl = document.getElementById('searchInput');
+                if (searchInputEl) {
+                    if (typeof setInputMode === 'function') setInputMode('search');
+                    searchInputEl.focus();
+                }
+            } else if (e.key === 'Escape' && isTyping) {
+                document.activeElement.blur();
+            }
+        });
+
         // v2.1.1: Landing Auth Gate (Sign In / Create Account)
         const landingGate = document.getElementById('landingGate');
         const vaultApp = document.getElementById('vaultApp');
@@ -581,6 +653,8 @@
 
                     const authBtnEl = document.getElementById('authBtn');
                     if (authBtnEl) authBtnEl.textContent = `${data.display_name || data.seller_id} (Sign Out)`;
+                    syncStoreLinks(data.seller_id);
+                    showToast(`Welcome back, ${data.display_name || data.seller_id}!`, 'success');
 
                     landingGate.classList.add('hidden');
                     vaultApp.classList.remove('hidden');
@@ -758,6 +832,7 @@
                 vaultApp.classList.remove('hidden');
                 const authBtnEl = document.getElementById('authBtn');
                 if (authBtnEl) authBtnEl.textContent = `${displayName} (Sign Out)`;
+                syncStoreLinks(seller);
             }
         })();
 
