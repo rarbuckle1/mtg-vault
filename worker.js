@@ -236,18 +236,40 @@ export default {
         params.append("success_url", `${url.origin}/store.html?seller=${encodeURIComponent(sellerId)}&status=success`);
         params.append("cancel_url", `${url.origin}/store.html?seller=${encodeURIComponent(sellerId)}&status=cancel`);
         params.append("shipping_address_collection[allowed_countries][0]", "US");
+        // Set Stripe Checkout expiration to 30 minutes (minimum allowed)
+        params.append("expires_at", String(Math.floor(Date.now() / 1000) + 1800));
 
-        const soldSummary = [];
+        const reservedItems = [];
+        const restoreReserved = async () => {
+          for (const item of reservedItems) {
+            await env.DB.prepare(
+              "UPDATE collection SET quantity = quantity + ? WHERE owner_id = ? AND key = ?"
+            ).bind(item.qty, sellerId, item.key).run();
+          }
+        };
+
         for (let i = 0; i < items.length; i++) {
           const reqItem = items[i];
           const qty = Math.max(1, parseInt(reqItem.qty, 10) || 1);
-          const row = await env.DB.prepare(
-            "SELECT key, name, set_code, finish, quantity, price_usd, sale_price FROM collection WHERE owner_id = ? AND key = ? AND for_sale = 1"
-          ).bind(sellerId, reqItem.key).first();
 
-          if (!row || row.quantity < qty) {
-            return Response.json({ error: `Insufficient stock for ${reqItem.key}` }, { status: 409 });
+          // Atomically reserve stock ONLY if quantity >= requested qty
+          const row = await env.DB.prepare(`
+            UPDATE collection
+            SET quantity = quantity - ?
+            WHERE owner_id = ? AND key = ? AND for_sale = 1 AND quantity >= ?
+            RETURNING key, name, set_code, finish, price_usd, sale_price
+          `).bind(qty, sellerId, reqItem.key, qty).first();
+
+          if (!row) {
+            // Roll back any earlier items already reserved in this cart
+            await restoreReserved();
+            return Response.json(
+              { error: `Sorry, insufficient stock (or card is currently reserved by another buyer).` },
+              { status: 409 }
+            );
           }
+
+          reservedItems.push({ key: row.key, qty });
 
           const unitPrice = row.sale_price !== null && row.sale_price !== undefined ? Number(row.sale_price) : Number(row.price_usd);
           const unitAmountCents = Math.max(50, Math.round((Number.isFinite(unitPrice) ? unitPrice : 0.5) * 100));
@@ -256,11 +278,10 @@ export default {
           params.append(`line_items[${i}][price_data][product_data][name]`, `${row.name} (${row.set_code} - ${row.finish})`);
           params.append(`line_items[${i}][price_data][unit_amount]`, String(unitAmountCents));
           params.append(`line_items[${i}][quantity]`, String(qty));
-          soldSummary.push({ key: row.key, qty });
         }
 
         params.append("metadata[seller_id]", sellerId);
-        params.append("metadata[items]", JSON.stringify(soldSummary));
+        params.append("metadata[items]", JSON.stringify(reservedItems));
 
         const stripeRes = await fetch("https://api.stripe.com/v1/checkout/sessions", {
           method: "POST",
@@ -272,6 +293,8 @@ export default {
         });
         const stripeData = await stripeRes.json();
         if (!stripeRes.ok) {
+          // If Stripe fails to create the session, immediately restore reserved stock
+          await restoreReserved();
           return Response.json({ error: stripeData?.error?.message || "Stripe error" }, { status: stripeRes.status });
         }
 
@@ -281,7 +304,7 @@ export default {
       }
     }
 
-    // Handle /api/stripe-webhook -> automatically subtract sold cards from D1 after payment
+    // Handle /api/stripe-webhook -> finalize sold cards or restore expired reservations
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") {
       try {
         const rawBody = await request.text();
@@ -292,18 +315,23 @@ export default {
         }
 
         const event = JSON.parse(rawBody);
-        if (event.type === "checkout.session.completed") {
-          const session = event.data?.object || {};
-          const sellerId = session.metadata?.seller_id || "default";
-          const items = JSON.parse(session.metadata?.items || "[]");
+        const session = event.data?.object || {};
+        const sellerId = session.metadata?.seller_id || "default";
+        const items = JSON.parse(session.metadata?.items || "[]");
 
+        if (event.type === "checkout.session.completed") {
+          // Stock was already reserved at checkout start; clean up any 0-qty rows
           for (const item of items) {
-            await env.DB.prepare(
-              "UPDATE collection SET quantity = MAX(0, quantity - ?) WHERE owner_id = ? AND key = ?"
-            ).bind(item.qty, sellerId, item.key).run();
             await env.DB.prepare(
               "DELETE FROM collection WHERE owner_id = ? AND key = ? AND quantity <= 0"
             ).bind(sellerId, item.key).run();
+          }
+        } else if (event.type === "checkout.session.expired") {
+          // Buyer abandoned checkout: restore the reserved quantity back to inventory
+          for (const item of items) {
+            await env.DB.prepare(
+              "UPDATE collection SET quantity = quantity + ? WHERE owner_id = ? AND key = ?"
+            ).bind(item.qty, sellerId, item.key).run();
           }
         }
 
@@ -403,13 +431,15 @@ export default {
 
     // Explicitly serve store.html for /store or /store.html so it never falls back to index.html
     if (url.pathname === "/store" || url.pathname === "/store.html") {
-      // Try fetching /store.html directly first (with manual redirect handling)
-      const storeUrl = new URL("/store.html", url.origin);
-      let res = await env.ASSETS.fetch(storeUrl.toString());
-      // If Cloudflare responds with a 307/308 redirect (pretty URLs), follow it to /store
+      // Request /store directly (Cloudflare strips .html on pretty URLs)
+      const storeReq = new Request(new URL("/store", url.origin), {
+        method: "GET",
+        headers: request.headers
+      });
+      const res = await env.ASSETS.fetch(storeReq);
+      // If Cloudflare returned index.html or a redirect, try /store.html explicitly
       if (res.status >= 300 && res.status < 400) {
-        const cleanUrl = new URL("/store", url.origin);
-        res = await env.ASSETS.fetch(cleanUrl.toString());
+        return env.ASSETS.fetch(new Request(new URL("/store.html", url.origin), { method: "GET" }));
       }
       return res;
     }
