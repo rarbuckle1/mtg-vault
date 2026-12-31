@@ -512,6 +512,23 @@
             });
         }
 
+        // Sign Out Handler (#authBtn in top header)
+        const authBtn = document.getElementById('authBtn');
+        if (authBtn) {
+            authBtn.addEventListener('click', () => {
+                localStorage.removeItem('mtg_vault_token');
+                localStorage.removeItem('mtg_vault_seller');
+                localStorage.removeItem('mtg_vault_display_name');
+
+                if (landingAuthForm) landingAuthForm.reset();
+                setLandingMode('login');
+
+                vaultApp.classList.add('hidden');
+                landingGate.classList.remove('hidden');
+                authBtn.textContent = 'Sign In';
+            });
+        }
+
         // Auto-enter Vault if a valid session already exists
         (function checkExistingSession() {
             const token = localStorage.getItem('mtg_vault_token');
