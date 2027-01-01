@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.2</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.3</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -2169,6 +2169,45 @@
         if (setTypeFilter) setTypeFilter.addEventListener('change', renderSetsView);
         if (setSortSelect) setSortSelect.addEventListener('change', renderSetsView);
         // [LOCKED: VIEW_TABS_END]
+
+        // v3.1.3: Wire top mode tabs (Search Scryfall / Camera Scan / Sealed / Decklist)
+        const tabSearchBtn = document.getElementById('tabSearchBtn');
+        const tabScannerBtn = document.getElementById('tabScannerBtn');
+        const tabSealedBtn = document.getElementById('tabSealedBtn');
+        const tabDecklistBtn = document.getElementById('tabDecklistBtn');
+        const searchPanel = document.getElementById('searchPanel');
+        const scannerPanel = document.getElementById('scannerPanel');
+        const sealedPanel = document.getElementById('sealedPanel');
+        const decklistPanel = document.getElementById('decklistPanel');
+
+        function switchToolTab(tab) {
+            const panels = {
+                search: searchPanel,
+                scanner: scannerPanel,
+                sealed: sealedPanel,
+                decklist: decklistPanel
+            };
+            const buttons = {
+                search: tabSearchBtn,
+                scanner: tabScannerBtn,
+                sealed: tabSealedBtn,
+                decklist: tabDecklistBtn
+            };
+            Object.entries(panels).forEach(([key, el]) => {
+                if (el) el.classList.toggle('hidden', key !== tab);
+            });
+            Object.entries(buttons).forEach(([key, btn]) => {
+                if (!btn) return;
+                btn.className = key === tab
+                    ? 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 transition'
+                    : 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition';
+            });
+        }
+
+        if (tabSearchBtn) tabSearchBtn.addEventListener('click', () => switchToolTab('search'));
+        if (tabScannerBtn) tabScannerBtn.addEventListener('click', () => switchToolTab('scanner'));
+        if (tabSealedBtn) tabSealedBtn.addEventListener('click', () => switchToolTab('sealed'));
+        if (tabDecklistBtn) tabDecklistBtn.addEventListener('click', () => switchToolTab('decklist'));
     </script>
 </body>
 </html>
