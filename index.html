@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.1</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.2</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -1783,8 +1783,8 @@
                 }
             });
         }
-
-        // v2.8.8: Wire Left Sidebar Faceted Filters
+        // [LOCKED: SIDEBAR_FILTERS_START]
+        // v2.8.8 / v3.0.1: Wire Left Sidebar Faceted Filters & Low-Stock Quick Filter
         const filterInput = document.getElementById('filterInput');
         const setCodeInput = document.getElementById('setCodeInput');
         const setFilterSelect = document.getElementById('setFilterSelect');
@@ -1917,6 +1917,25 @@
                 applyVaultFilters();
             });
         }
+        // [LOCKED: SIDEBAR_FILTERS_END]
+
+        // v3.0.2: Keyboard Shortcuts ('/' focuses filter search, 'Esc' closes modals)
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) || '';
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+            if (e.key === '/' && !isTyping) {
+                e.preventDefault();
+                if (filterInput) filterInput.focus();
+            } else if (e.key === 'Escape') {
+                if (typeof closeCardDetailModal === 'function') closeCardDetailModal();
+                const csvModal = document.getElementById('csvExportModal');
+                if (csvModal && !csvModal.classList.contains('hidden')) {
+                    csvModal.classList.add('hidden');
+                    csvModal.classList.remove('flex');
+                }
+                if (isTyping) e.target.blur();
+            }
+        });
     </script>
 </body>
 </html>
