@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.6</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.7</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -1249,44 +1249,7 @@
         const vaultSidebarEl = document.getElementById('vaultSidebar');
         if (mobileVaultFilterBtn && vaultSidebarEl) {
             mobileVaultFilterBtn.addEventListener('click', () => {
-                vaultSidebarEl.classList.toggle('hidden');
-            });
-        }
-
-        // v2.8.9: Main View Switcher (Cards / Browse Sets / Orders / Analytics)
-        function setMainView(view) {
-            const activeMain = 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
-            const idleMain = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
-            const activeSide = 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
-            const idleSide = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-
-            if (viewCardsTab) viewCardsTab.className = view === 'cards' ? activeMain : idleMain;
-            if (viewSetsTab) viewSetsTab.className = view === 'sets' ? activeMain : idleMain;
-            if (viewOrdersTab) viewOrdersTab.className = view === 'orders' ? activeMain : idleMain;
-            if (viewAnalyticsTab) viewAnalyticsTab.className = view === 'analytics' ? activeMain : idleMain;
-
-            if (sidebarViewCards) sidebarViewCards.className = view === 'cards' ? activeSide : idleSide;
-            if (sidebarViewSets) sidebarViewSets.className = view === 'sets' ? activeSide : idleSide;
-
-            if (cardsViewContainer) cardsViewContainer.classList.toggle('hidden', view !== 'cards');
-            if (setsViewContainer) setsViewContainer.classList.toggle('hidden', view !== 'sets');
-            if (ordersViewContainer) ordersViewContainer.classList.toggle('hidden', view !== 'orders');
-            if (analyticsViewContainer) analyticsViewContainer.classList.toggle('hidden', view !== 'analytics');
-
-            if (view === 'sets' && typeof loadScryfallSets === 'function') loadScryfallSets();
-            if (view === 'orders' && typeof loadSellerOrders === 'function') loadSellerOrders();
-            if (view === 'analytics' && typeof renderAnalyticsView === 'function') renderAnalyticsView();
-        }
-
-        if (viewCardsTab) viewCardsTab.addEventListener('click', () => setMainView('cards'));
-        if (viewSetsTab) viewSetsTab.addEventListener('click', () => setMainView('sets'));
-        if (viewOrdersTab) viewOrdersTab.addEventListener('click', () => setMainView('orders'));
-        if (viewAnalyticsTab) viewAnalyticsTab.addEventListener('click', () => setMainView('analytics'));
-        if (refreshOrdersBtn) refreshOrdersBtn.addEventListener('click', () => loadSellerOrders());
-        if (sidebarViewCards) sidebarViewCards.addEventListener('click', () => setMainView('cards'));
-        if (sidebarViewSets) sidebarViewSets.addEventListener('click', () => setMainView('sets'));
-
-        // v1.9.0: Load Seller Order History from D1
+        // v1.9.0 / v3.0.7: Load Seller Order History from D1 (with Tracking & Shipped toggle)
         async function loadSellerOrders() {
             const token = localStorage.getItem('mtg_vault_token');
             if (!token || !ordersTableBody) return;
@@ -1313,6 +1276,10 @@
                     const itemCount = items.reduce((s, i) => s + (i.qty || 1), 0);
                     const total = ((o.amount_total_cents || 0) / 100).toFixed(2);
                     const date = o.created_at ? new Date(o.created_at).toLocaleDateString() : '—';
+                    const isShipped = (o.status || '').toLowerCase() === 'shipped';
+                    const badgeCls = isShipped
+                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
                     const itemsListHtml = items.length
                         ? items.map(i => `<li class="flex items-center justify-between py-1 border-b border-slate-800/60 last:border-0"><span><strong>${Number(i.qty) || 1}×</strong> ${escapeHtml(i.name || i.key)} <span class="text-slate-400">(${escapeHtml(i.set_code || '')} • ${escapeHtml(i.finish || 'nonfoil')} • ${escapeHtml(i.condition || 'NM')})</span></span></li>`).join('')
                         : '<li class="text-slate-500">No item details recorded.</li>';
@@ -1327,16 +1294,22 @@
                             <td class="px-4 py-3 text-xs text-slate-300">${itemCount} item${itemCount === 1 ? '' : 's'}</td>
                             <td class="px-4 py-3 text-right text-xs font-bold text-emerald-400">$${total}</td>
                             <td class="px-4 py-3 text-center">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${escapeHtml(o.status || 'paid')}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${badgeCls}">${escapeHtml(o.status || 'paid')}</span>
                             </td>
                         </tr>
                         <tr id="order-detail-${idx}" class="hidden bg-slate-950/70">
-                            <td colspan="6" class="px-4 py-3 text-xs space-y-2">
+                            <td colspan="6" class="px-4 py-3 text-xs space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <span class="font-semibold text-amber-300">Order Items &amp; Fulfillment</span>
                                     <button type="button" data-print-order="${idx}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 text-[11px] font-semibold transition">🖨 Print Packing Slip</button>
                                 </div>
                                 <ul class="space-y-0.5 text-slate-200">${itemsListHtml}</ul>
+                                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+                                    <input type="text" id="tracking-input-${idx}" value="${escapeHtml(o.tracking_number || '')}" placeholder="Tracking # (USPS / UPS / FedEx)..." class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500" />
+                                    <button type="button" data-ship-order="${idx}" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition">
+                                        ${isShipped ? 'Update Tracking' : 'Mark as Shipped'}
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     `;
@@ -1346,9 +1319,36 @@
             }
         }
 
-        // v2.9.8: Toggle expandable order rows & print packing slip
+        // v2.9.8 / v3.0.7: Toggle expandable order rows, print packing slip & mark shipped
         if (ordersTableBody) {
-            ordersTableBody.addEventListener('click', (e) => {
+            ordersTableBody.addEventListener('click', async (e) => {
+                const shipBtn = e.target.closest('button[data-ship-order]');
+                if (shipBtn) {
+                    e.stopPropagation();
+                    const idx = Number(shipBtn.getAttribute('data-ship-order'));
+                    const o = (window._cachedOrders || [])[idx];
+                    const token = localStorage.getItem('mtg_vault_token');
+                    if (!o || !token) return;
+                    const tracking = (document.getElementById(`tracking-input-${idx}`)?.value || '').trim();
+                    shipBtn.disabled = true;
+                    shipBtn.textContent = 'Saving...';
+                    try {
+                        const res = await fetch('/api/orders', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                            body: JSON.stringify({ id: o.id, status: 'shipped', tracking_number: tracking })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || 'Could not update order.');
+                        showToast('Order marked as shipped!', 'success');
+                        loadSellerOrders();
+                    } catch (err) {
+                        showToast(`Update failed: ${err.message}`, 'error');
+                        shipBtn.disabled = false;
+                        shipBtn.textContent = 'Mark as Shipped';
+                    }
+                    return;
+                }
                 const printBtn = e.target.closest('button[data-print-order]');
                 if (printBtn) {
                     e.stopPropagation();
