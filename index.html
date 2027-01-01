@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.4</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.5</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -656,6 +656,33 @@
 
         // v2.8.6: Top-level collection state & renderer (accessible everywhere)
         window.collectionCards = [];
+        const collectionGridEl = document.getElementById('collectionGrid');
+
+        async function loadCollection() {
+            const token = localStorage.getItem('mtg_vault_token');
+            if (!token) return;
+            try {
+                const res = await fetch('/api/cards', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                window.collectionCards = Array.isArray(data) ? data : (data.cards || []);
+                updateVaultStats(window.collectionCards);
+                if (typeof populateSavedSetsDropdown === 'function') {
+                    populateSavedSetsDropdown(window.collectionCards);
+                }
+                if (typeof applyVaultFilters === 'function') {
+                    applyVaultFilters();
+                } else {
+                    renderCollection(window.collectionCards);
+                }
+            } catch (err) {
+                if (typeof showToast === 'function') {
+                    showToast(`Could not load collection: ${err.message}`, 'error');
+                }
+            }
+        }
 
         function syncStoreLinks(sellerId) {
             const url = `/store.html?seller=${encodeURIComponent(sellerId || 'default')}`;
