@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.1.5</title>
+    <title>MTG Vault Prototype v3.1.6</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.5</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.6</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -66,7 +66,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.5</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.6</span>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -1315,6 +1315,112 @@
                     btn.disabled = false;
                     btn.textContent = '+ Add';
                     showToast(err.message, 'error');
+                }
+            });
+        }
+
+        // v3.1.6: Batch Decklist Import via Scryfall /cards/collection
+        const decklistInput = document.getElementById('decklistInput');
+        const decklistImportBtn = document.getElementById('decklistImportBtn');
+        const decklistStatus = document.getElementById('decklistStatus');
+
+        if (decklistImportBtn && decklistInput) {
+            decklistImportBtn.addEventListener('click', async () => {
+                const token = localStorage.getItem('mtg_vault_token');
+                if (!token) { showToast('Please sign in first.', 'error'); return; }
+
+                const lines = decklistInput.value
+                    .split(/\r?\n/)
+                    .map(l => l.trim())
+                    .filter(l => l && !l.startsWith('//') && !l.startsWith('#'));
+
+                if (!lines.length) {
+                    if (decklistStatus) decklistStatus.textContent = 'Paste at least one card line to import.';
+                    return;
+                }
+
+                const parsed = [];
+                for (const line of lines) {
+                    const m = line.match(/^(\d+)x?\s+(.+)$/i);
+                    const qty = m ? Math.max(1, parseInt(m[1], 10)) : 1;
+                    const rawName = (m ? m[2] : line).replace(/\s*\([^)]*\)\s*\d*\s*$/, '').trim();
+                    if (rawName) parsed.push({ qty, name: rawName });
+                }
+
+                if (!parsed.length) return;
+
+                decklistImportBtn.disabled = true;
+                decklistImportBtn.textContent = 'Importing...';
+                if (decklistStatus) decklistStatus.textContent = `Looking up ${parsed.length} card line(s) on Scryfall...`;
+
+                let addedCount = 0;
+                const notFound = [];
+
+                try {
+                    // Scryfall /cards/collection supports up to 75 identifiers per request
+                    for (let i = 0; i < parsed.length; i += 75) {
+                        const chunk = parsed.slice(i, i + 75);
+                        const qtyByName = {};
+                        const identifiers = chunk.map(item => {
+                            const keyName = item.name.toLowerCase();
+                            qtyByName[keyName] = (qtyByName[keyName] || 0) + item.qty;
+                            return { name: item.name };
+                        });
+
+                        const res = await fetch('https://api.scryfall.com/cards/collection', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ identifiers })
+                        });
+                        const data = await res.json();
+                        const cards = data.data || [];
+
+                        if (Array.isArray(data.not_found)) {
+                            for (const nf of data.not_found) {
+                                if (nf.name) notFound.push(nf.name);
+                            }
+                        }
+
+                        for (const c of cards) {
+                            const img = c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || '';
+                            const lookupQty = qtyByName[(c.name || '').toLowerCase()] || 1;
+                            const payload = {
+                                key: `${c.id}-nonfoil`,
+                                scryfall_id: c.id,
+                                name: c.name,
+                                set_code: (c.set || '').toUpperCase(),
+                                set_name: c.set_name || (c.set || '').toUpperCase(),
+                                collector_number: c.collector_number || '',
+                                finish: 'nonfoil',
+                                quantity: lookupQty,
+                                price_usd: Number(c.prices?.usd || c.prices?.usd_foil || 0),
+                                sale_price: null,
+                                for_sale: 0,
+                                condition: 'NM',
+                                category: 'singles',
+                                colors: (c.colors || []).length ? c.colors.join(',') : (c.type_line?.includes('Land') ? 'Land' : 'C'),
+                                image_url: img,
+                                added_at: new Date().toISOString()
+                            };
+                            const saveRes = await fetch('/api/cards', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                                body: JSON.stringify(payload)
+                            });
+                            if (saveRes.ok) addedCount += 1;
+                        }
+                    }
+
+                    const nfMsg = notFound.length ? ` • Not found: ${notFound.join(', ')}` : '';
+                    if (decklistStatus) decklistStatus.textContent = `Imported ${addedCount} unique card(s) into your Vault!${nfMsg}`;
+                    showToast(`Imported ${addedCount} card(s) from decklist!`, 'success');
+                    if (addedCount > 0) loadCollection();
+                } catch (err) {
+                    if (decklistStatus) decklistStatus.textContent = `Import error: ${err.message}`;
+                    showToast(`Decklist import failed: ${err.message}`, 'error');
+                } finally {
+                    decklistImportBtn.disabled = false;
+                    decklistImportBtn.textContent = 'Import Decklist';
                 }
             });
         }
