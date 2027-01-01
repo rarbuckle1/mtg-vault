@@ -1,282 +1,316 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MTG Vault Store</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
         body { font-family: 'Inter', sans-serif; }
         .store-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-        .store-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.6); }
+        .store-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.55); }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
-    <!-- Global Sticky Header -->
+    <!-- Top Sticky Navigation Header -->
     <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
-        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 lg:gap-5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <!-- Brand -->
-            <a href="/" class="flex items-center gap-2.5 shrink-0">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg">
+            <div class="flex items-center gap-3 shrink-0">
+                <a href="/index.html" class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg">
                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
                     </svg>
-                </div>
-                <div class="hidden sm:block">
+                </a>
+                <div>
                     <h1 class="text-base font-bold tracking-tight text-white leading-tight flex items-center gap-2">
                         MTG Vault Store
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.7.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.8.0</span>
                     </h1>
                     <p id="headerSellerSub" class="text-[11px] text-slate-400">Store &gt; default's Vault</p>
                 </div>
-            </a>
-
-            <!-- Global Search Bar -->
-            <div class="flex-1 min-w-[200px] max-w-2xl relative">
-                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"></path>
-                </svg>
-                <input
-                    id="searchInput"
-                    type="text"
-                    placeholder="Search singles, sets, foils, or press / ..."
-                    class="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-                <button id="clearSearchBtn" type="button" title="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center">×</button>
-            </div>
-            </a>
-
-            <!-- Global Search Bar -->
-            <div class="flex-1 min-w-[200px] max-w-2xl relative">
-                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"></path>
-                </svg>
-                <input
-                    id="searchInput"
-                    type="text"
-                    placeholder="Search singles, sets, foils, or card text..."
-                    class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
             </div>
 
-            <!-- Seller Badge & Actions -->
-            <div class="flex items-center gap-2 ml-auto shrink-0">
-                <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-                    <span class="text-slate-300 font-medium">Seller: <strong id="sellerBadgeName" class="text-white">default</strong></span>
-                    <span class="text-slate-700">|</span>
-                    <span class="text-amber-400 font-semibold">★ 4.9</span>
-                    <span class="text-slate-400">(Verified)</span>
-                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold text-[10px]">Top Rated</span>
-                </div>
+            <!-- Global Search Bar -->
+            <div class="flex-1 min-w-[200px] max-w-md relative">
+                <input
+                    id="storeSearchInput"
+                    type="text"
+                    placeholder="Search singles, sets, or collector #... (/)"
+                    class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
+                </svg>
+                <button
+                    id="clearStoreSearchBtn"
+                    type="button"
+                    title="Clear search"
+                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm leading-none px-1"
+                >×</button>
+            </div>
 
-                <a href="/" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="/index.html" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
                     ← Back to Vault
                 </a>
-
-                <button id="openCartBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                    </svg>
-                    <span>Cart (<span id="cartCount">0</span>)</span>
-                    <span id="cartBtnTotal" class="hidden sm:inline opacity-85">• $0.00</span>
+                <button id="openCartBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                    🛒 Cart (<span id="cartCount">0</span>) • <span id="cartHeaderSubtotal">$0.00</span>
                 </button>
             </div>
         </div>
+
+        <!-- Free Shipping Announcement Bar -->
+        <div class="bg-amber-500/10 border-t border-amber-500/20 py-1.5 px-4 text-center text-[11px] font-medium text-amber-300">
+            FREE SHIPPING ON ORDERS OVER $35 • Ships within 24 hours • Top-loader &amp; bubble mailer protection
+        </div>
     </header>
 
-    <!-- Free Shipping Announcement Bar -->
-    <div class="bg-amber-500/10 border-b border-amber-500/20 text-amber-300 text-xs font-medium py-2 px-4 text-center">
-        🚀 <strong>FREE SHIPPING</strong> ON ORDERS OVER <strong>$35</strong> • Orders ship within 24 hours in top loaders with tracking
-    </div>
-
-    <!-- Main Layout: Left Sidebar + Product Grid -->
-    <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+    <!-- Main Layout -->
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col lg:flex-row gap-6">
 
         <!-- Mobile Filter Toggle -->
-        <button id="mobileFilterBtn" type="button" class="lg:hidden w-full py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-white flex items-center justify-between">
+        <button id="mobileFilterToggle" type="button" class="lg:hidden w-full py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-white flex items-center justify-between">
             <span>Filters &amp; Categories</span>
-            <span class="text-xs text-amber-400">Show / Hide</span>
+            <span class="text-amber-400">Show / Hide</span>
         </button>
 
-        <!-- Left Sidebar Faceted Filters -->
-        <aside id="filterSidebar" class="hidden lg:block w-full lg:w-64 shrink-0 space-y-6 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 h-fit">
+        <!-- Left Faceted Sidebar -->
+        <aside id="storeSidebar" class="hidden lg:block w-full lg:w-64 shrink-0 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-5 h-fit">
             <div class="flex items-center justify-between">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Filters</h2>
-                <button id="resetFiltersBtn" type="button" class="text-xs text-amber-400 hover:underline">Reset All</button>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Filters</h2>
+                <button id="resetFiltersBtn" type="button" class="text-[11px] font-semibold text-amber-400 hover:underline">Reset All</button>
             </div>
 
-            <!-- Categories -->
-            <div class="space-y-2">
-                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Categories</h3>
-                <div id="categoryFilterList" class="space-y-1 text-sm">
-                    <button type="button" data-cat="all" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 font-medium">All Products</button>
-                    <button type="button" data-cat="singles" class="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Singles</button>
-                    <button type="button" data-cat="sealed" class="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Sealed Product</button>
-                    <button type="button" data-cat="accessories" class="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Accessories</button>
-                    <button type="button" data-cat="lots" class="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Lots &amp; Collections</button>
+            <!-- Category -->
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Category</h3>
+                <div class="space-y-1 text-xs">
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
+                        <input type="radio" name="categoryFilter" value="all" checked class="accent-amber-500" />
+                        <span>All Items</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
+                        <input type="radio" name="categoryFilter" value="singles" class="accent-amber-500" />
+                        <span>Singles</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
+                        <input type="radio" name="categoryFilter" value="sealed" class="accent-amber-500" />
+                        <span>Sealed Product</span>
+                    </label>
                 </div>
             </div>
 
-            <!-- Set / Expansion -->
-            <div class="space-y-2 pt-3 border-t border-slate-800">
-                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Set / Expansion</h3>
-                <div id="setFilterList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs text-slate-300">
+            <!-- Sets (Dynamic) -->
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Set / Expansion</h3>
+                <div id="sidebarSets" class="space-y-1 text-xs max-h-40 overflow-y-auto pr-1 text-slate-300">
                     <p class="text-slate-500">Loading sets...</p>
                 </div>
             </div>
 
-            <!-- Condition -->
-            <div class="space-y-2 pt-3 border-t border-slate-800">
-                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Condition</h3>
-                <div class="space-y-1.5 text-xs text-slate-300">
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="condition" value="NM" class="accent-amber-500 rounded"> Near Mint (NM)</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="condition" value="LP" class="accent-amber-500 rounded"> Lightly Played (LP)</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="condition" value="MP" class="accent-amber-500 rounded"> Moderately Played (MP)</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="condition" value="HP" class="accent-amber-500 rounded"> Heavily Played (HP)</label>
-                </div>
-            </div>
-
             <!-- Finish -->
-            <div class="space-y-2 pt-3 border-t border-slate-800">
-                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Finish</h3>
-                <div id="finishFilterList" class="space-y-1.5 text-xs text-slate-300">
-                    <label class="flex items-center justify-between cursor-pointer">
-                        <span class="flex items-center gap-2"><input type="checkbox" name="finish" value="foil" class="accent-amber-500 rounded"> Foil</span>
-                        <span id="count-foil" class="text-slate-500">(0)</span>
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Finish</h3>
+                <div id="sidebarFinishes" class="space-y-1 text-xs text-slate-300">
+                    <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="nonfoil" class="finish-cb accent-amber-500 rounded" />
+                        <span>Nonfoil</span>
                     </label>
-                    <label class="flex items-center justify-between cursor-pointer">
-                        <span class="flex items-center gap-2"><input type="checkbox" name="finish" value="nonfoil" class="accent-amber-500 rounded"> Non-foil</span>
-                        <span id="count-nonfoil" class="text-slate-500">(0)</span>
+                    <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="foil" class="finish-cb accent-amber-500 rounded" />
+                        <span>Foil</span>
                     </label>
-                    <label class="flex items-center justify-between cursor-pointer">
-                        <span class="flex items-center gap-2"><input type="checkbox" name="finish" value="etched" class="accent-amber-500 rounded"> Etched Foil</span>
-                        <span id="count-etched" class="text-slate-500">(0)</span>
+                    <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="etched" class="finish-cb accent-amber-500 rounded" />
+                        <span>Etched Foil</span>
                     </label>
                 </div>
             </div>
 
-            <!-- Color -->
-            <div class="space-y-2 pt-3 border-t border-slate-800">
-                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Color</h3>
+            <!-- Condition -->
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Condition</h3>
+                <div class="space-y-1 text-xs text-slate-300">
+                    <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="NM" class="cond-cb accent-amber-500 rounded" />
+                        <span>Near Mint (NM)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="LP" class="cond-cb accent-amber-500 rounded" />
+                        <span>Lightly Played (LP)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="MP" class="cond-cb accent-amber-500 rounded" />
+                        <span>Moderately Played (MP)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="HP" class="cond-cb accent-amber-500 rounded" />
+                        <span>Heavily Played (HP)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Colors -->
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Color</h3>
                 <div class="grid grid-cols-2 gap-1.5 text-xs text-slate-300">
-                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="W" class="accent-amber-500 rounded"> White</label>
-                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="U" class="accent-amber-500 rounded"> Blue</label>
-                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="B" class="accent-amber-500 rounded"> Black</label>
-                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="R" class="accent-amber-500 rounded"> Red</label>
-                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="G" class="accent-amber-500 rounded"> Green</label>
-                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="M" class="accent-amber-500 rounded"> Multi</label>
-                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="C" class="accent-amber-500 rounded"> Colorless</label>
-                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="color" value="Land" class="accent-amber-500 rounded"> Land</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="W" class="color-cb accent-amber-500 rounded" /> White
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="U" class="color-cb accent-amber-500 rounded" /> Blue
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="B" class="color-cb accent-amber-500 rounded" /> Black
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="R" class="color-cb accent-amber-500 rounded" /> Red
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="G" class="color-cb accent-amber-500 rounded" /> Green
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                        <input type="checkbox" value="C" class="color-cb accent-amber-500 rounded" /> Colorless
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer hover:text-white col-span-2">
+                        <input type="checkbox" value="Land" class="color-cb accent-amber-500 rounded" /> Land
+                    </label>
                 </div>
             </div>
 
-            <!-- Price Range -->
-            <div class="space-y-2 pt-3 border-t border-slate-800">
-                <div class="flex items-center justify-between text-xs">
-                    <h3 class="font-semibold text-white uppercase tracking-wider">Max Price</h3>
-                    <span id="priceRangeLabel" class="text-emerald-400 font-semibold">$500+</span>
+            <!-- Max Price Slider -->
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-semibold uppercase tracking-wider text-slate-400">Max Price</span>
+                    <span id="maxPriceLabel" class="font-bold text-emerald-400">Any</span>
                 </div>
-                <input id="priceRangeInput" type="range" min="1" max="500" value="500" class="w-full accent-amber-500 cursor-pointer" />
-                <div class="flex justify-between text-[10px] text-slate-500">
-                    <span>$1</span>
-                    <span>$250</span>
-                    <span>$500+</span>
-                </div>
+                <input id="maxPriceSlider" type="range" min="1" max="250" step="1" value="250" class="w-full accent-amber-500" />
             </div>
         </aside>
 
-        <!-- Product Catalog Area -->
-        <main class="flex-1 space-y-4 min-w-0">
+        <!-- Main Store Grid Area -->
+        <main class="flex-1 min-w-0 space-y-4">
             <!-- Toolbar -->
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p id="resultsCount" class="text-sm text-slate-400">Loading inventory...</p>
-                <select id="sortSelect" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    <option value="name_asc">Sort: Name (A–Z)</option>
-                    <option value="price_desc">Sort: Price (High–Low)</option>
-                    <option value="price_asc">Sort: Price (Low–High)</option>
-                    <option value="qty_asc">Sort: Low Stock First</option>
-                </select>
+                <p id="storeStatusText" class="text-xs text-slate-400">Loading store inventory...</p>
+                <div class="flex items-center gap-2">
+                    <label for="storeSortSelect" class="text-xs text-slate-400">Sort:</label>
+                    <select id="storeSortSelect" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="featured">Featured</option>
+                        <option value="price_asc">Price: Low to High</option>
+                        <option value="price_desc">Price: High to Low</option>
+                        <option value="name_asc">Name: A–Z</option>
+                    </select>
+                </div>
             </div>
 
-            <!-- Status / Empty State -->
-            <div id="storeStatus" class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-10 text-center text-slate-400">
-                Loading available cards...
+            <!-- Empty State -->
+            <div id="storeEmptyState" class="hidden bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-sm">
+                No cards match your current filters. Try clearing your search or adjusting the sidebar filters.
             </div>
 
             <!-- Card Grid -->
             <div id="storeGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+            <!-- v1.8.0: Recently Viewed Strip -->
+            <section id="recentlyViewedSection" class="hidden pt-6 mt-4 border-t border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white">Recently Viewed</h2>
+                    <button id="clearRecentBtn" type="button" class="text-xs text-slate-400 hover:text-amber-400 transition">Clear</button>
+                </div>
+                <div id="recentlyViewedGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            </section>
         </main>
     </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
+        MTG Vault Store <span class="text-slate-400">v1.8.0</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
+    </footer>
 
     <!-- Slide-Over Shopping Cart Drawer -->
     <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
         <div id="cartBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
-        <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-900 border-l border-slate-800 flex flex-col shadow-2xl">
-            <div class="p-5 border-b border-slate-800 flex items-center justify-between">
-                <h2 class="text-lg font-bold text-white">Shopping Cart (<span id="drawerItemCount">0 items</span>)</h2>
-                <button id="closeCartBtn" type="button" class="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+        <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-900 border-l border-slate-800 shadow-2xl flex flex-col">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h2 class="text-base font-bold text-white">Shopping Cart (<span id="cartDrawerCount">0</span> items)</h2>
+                <button id="closeCartBtn" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1">✕</button>
             </div>
-            <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
-            <div class="p-5 border-t border-slate-800 space-y-3 bg-slate-950/60">
-                <div class="flex items-center justify-between text-sm">
-                    <span class="text-slate-400">Subtotal</span>
-                    <span id="cartSubtotal" class="text-white font-semibold">$0.00</span>
+
+            <!-- Free Shipping Progress -->
+            <div class="px-4 py-3 bg-slate-950/60 border-b border-slate-800 space-y-1.5">
+                <p id="shippingProgressText" class="text-xs text-slate-300">Add $35.00 more for <strong class="text-emerald-400">FREE shipping</strong>!</p>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="shippingProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
                 </div>
-                <div class="flex items-center justify-between text-sm">
-                    <span class="text-slate-400">Shipping</span>
-                    <span id="cartShipping" class="font-semibold text-emerald-400">FREE</span>
+            </div>
+
+            <!-- Cart Items List -->
+            <div id="cartItemsList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+            <!-- Cart Summary & Checkout -->
+            <div class="p-4 border-t border-slate-800 space-y-3 bg-slate-950/50">
+                <div class="space-y-1 text-xs">
+                    <div class="flex justify-between text-slate-400">
+                        <span>Subtotal</span>
+                        <span id="cartSubtotal" class="text-white font-semibold">$0.00</span>
+                    </div>
+                    <div class="flex justify-between text-slate-400">
+                        <span>Shipping</span>
+                        <span id="cartShipping" class="text-white font-semibold">$4.99</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold text-white pt-1.5 border-t border-slate-800">
+                        <span>Estimated Total</span>
+                        <span id="cartTotal" class="text-emerald-400">$0.00</span>
+                    </div>
                 </div>
-                <p id="freeShipHint" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5 text-center"></p>
-                <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-base font-bold">
-                    <span class="text-slate-200">Estimated Total</span>
-                    <span id="cartTotal" class="text-emerald-400">$0.00</span>
-                </div>
-                <button id="checkoutBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold transition flex items-center justify-center gap-2">
-                    <span>Checkout with Stripe</span>
-                    <span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold tracking-wide lowercase">stripe</span>
+                <button id="checkoutBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 text-sm font-bold transition flex items-center justify-center gap-2">
+                    Checkout with Stripe
                 </button>
-                <p id="checkoutNote" class="hidden text-xs text-rose-400 text-center"></p>
+                <p class="text-[10px] text-center text-slate-500">Promo codes accepted on the Stripe Checkout page.</p>
             </div>
         </aside>
     </div>
 
-    <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        MTG Vault Store <span class="text-slate-400">v1.7.0</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
-    </footer>
-
-    <!-- v1.7.0: Toast Notification Container -->
-    <div id="storeToastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
-
     <!-- v1.7.0: Card Quick-View Modal -->
     <div id="quickViewModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-        <div class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+        <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
             <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <h3 id="qvTitle" class="text-lg font-bold text-white truncate">Card Name</h3>
-                    <p id="qvMeta" class="text-xs text-slate-400">Set • #001 • NM • Nonfoil</p>
+                <div>
+                    <h3 id="qvTitle" class="text-lg font-bold text-white">Card Name</h3>
+                    <p id="qvSubtitle" class="text-xs text-slate-400">SET • #001</p>
                 </div>
-                <button id="closeQvBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+                <button id="closeQvBtn" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1">✕</button>
             </div>
-            <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
-                <img id="qvImg" src="" alt="" class="w-48 h-auto rounded-xl bg-slate-950 border border-slate-800 object-cover shrink-0 shadow-lg" />
-                <div class="flex-1 space-y-3 w-full">
-                    <div class="flex items-baseline justify-between">
-                        <span id="qvPrice" class="text-2xl font-bold text-emerald-400">$0.00</span>
-                        <span id="qvStock" class="text-xs font-semibold text-emerald-400">In stock</span>
+            <div class="flex flex-col sm:flex-row gap-5">
+                <img id="qvImg" src="" alt="" class="w-56 h-auto rounded-xl bg-slate-950 border border-slate-800 object-contain mx-auto sm:mx-0 shrink-0" />
+                <div class="flex-1 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3 text-xs">
+                        <div class="flex items-baseline justify-between border-b border-slate-800 pb-2">
+                            <span id="qvPrice" class="text-2xl font-bold text-emerald-400">$0.00</span>
+                            <span id="qvStock" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 font-semibold">1 in stock</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+                                <p class="text-[10px] uppercase tracking-wider text-slate-500">Finish</p>
+                                <p id="qvFinish" class="font-semibold text-white capitalize mt-0.5">Nonfoil</p>
+                            </div>
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+                                <p class="text-[10px] uppercase tracking-wider text-slate-500">Condition</p>
+                                <p id="qvCondition" class="font-semibold text-white mt-0.5">NM</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed">
+                            <strong class="text-slate-200">Condition Guide:</strong> <span id="qvConditionGuide">Near Mint — pack-fresh or minimal edge wear.</span>
+                        </div>
                     </div>
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5 text-xs">
-                        <div class="flex justify-between"><span class="text-slate-400">Condition</span><span id="qvCondition" class="font-semibold text-white">NM</span></div>
-                        <div class="flex justify-between"><span class="text-slate-400">Finish</span><span id="qvFinish" class="font-semibold text-white capitalize">nonfoil</span></div>
-                        <div class="flex justify-between"><span class="text-slate-400">Seller</span><span id="qvSeller" class="font-semibold text-amber-400">default</span></div>
-                    </div>
-                    <p id="qvConditionGuide" class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5">
-                        <strong>Condition Guide:</strong> Near Mint (NM) cards show minimal to no wear.
-                    </p>
-                    <button id="qvAddToCartBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 text-sm font-bold transition">
+                    <button id="qvAddToCartBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition">
                         Add to Cart
                     </button>
                 </div>
@@ -284,56 +318,100 @@
         </div>
     </div>
 
+    <!-- v1.7.0: Toast Notification Container -->
+    <div id="storeToastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
     <script>
         const PLACEHOLDER_IMG = 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
         const FREE_SHIPPING_THRESHOLD = 35;
-        const FLAT_SHIPPING_RATE = 3.99;
+        const FLAT_SHIPPING_RATE = 4.99;
 
         const SELLER_ID = (new URLSearchParams(window.location.search).get('seller') || 'default').trim().toLowerCase();
         const CART_STORAGE_KEY = `mtg_vault_cart_${SELLER_ID}`;
+        const RECENT_STORAGE_KEY = `mtg_vault_recent_${SELLER_ID}`;
 
-        document.getElementById('headerSellerSub').textContent = `Store > ${SELLER_ID}'s Vault`;
-        document.getElementById('sellerBadgeName').textContent = SELLER_ID;
+        let listings = [];
+        let cart = [];
+        let recentlyViewedKeys = [];
+        let activeQvKey = null;
 
+        try {
+            const savedCart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
+            if (Array.isArray(savedCart)) cart = savedCart;
+        } catch {
+            cart = [];
+        }
+
+        try {
+            const savedRecent = JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY) || '[]');
+            if (Array.isArray(savedRecent)) recentlyViewedKeys = savedRecent.slice(0, 4);
+        } catch {
+            recentlyViewedKeys = [];
+        }
+
+        // DOM References
+        const headerSellerSub = document.getElementById('headerSellerSub');
+        const storeSearchInput = document.getElementById('storeSearchInput');
+        const clearStoreSearchBtn = document.getElementById('clearStoreSearchBtn');
+        const storeSortSelect = document.getElementById('storeSortSelect');
+        const storeStatusText = document.getElementById('storeStatusText');
+        const storeEmptyState = document.getElementById('storeEmptyState');
         const storeGrid = document.getElementById('storeGrid');
-        const storeStatus = document.getElementById('storeStatus');
-        const resultsCount = document.getElementById('resultsCount');
-        const searchInput = document.getElementById('searchInput');
-        const sortSelect = document.getElementById('sortSelect');
-        const setFilterList = document.getElementById('setFilterList');
-        const categoryFilterList = document.getElementById('categoryFilterList');
-        const priceRangeInput = document.getElementById('priceRangeInput');
-        const priceRangeLabel = document.getElementById('priceRangeLabel');
+        const sidebarSets = document.getElementById('sidebarSets');
+        const maxPriceSlider = document.getElementById('maxPriceSlider');
+        const maxPriceLabel = document.getElementById('maxPriceLabel');
         const resetFiltersBtn = document.getElementById('resetFiltersBtn');
-        const mobileFilterBtn = document.getElementById('mobileFilterBtn');
-        const filterSidebar = document.getElementById('filterSidebar');
+        const mobileFilterToggle = document.getElementById('mobileFilterToggle');
+        const storeSidebar = document.getElementById('storeSidebar');
 
         const openCartBtn = document.getElementById('openCartBtn');
         const closeCartBtn = document.getElementById('closeCartBtn');
         const cartDrawer = document.getElementById('cartDrawer');
         const cartBackdrop = document.getElementById('cartBackdrop');
-        const cartItems = document.getElementById('cartItems');
         const cartCount = document.getElementById('cartCount');
-        const cartBtnTotal = document.getElementById('cartBtnTotal');
-        const drawerItemCount = document.getElementById('drawerItemCount');
-        const cartSubtotal = document.getElementById('cartSubtotal');
-        const cartShipping = document.getElementById('cartShipping');
-        const freeShipHint = document.getElementById('freeShipHint');
-        const cartTotal = document.getElementById('cartTotal');
+        const cartDrawerCount = document.getElementById('cartDrawerCount');
+        const cartHeaderSubtotal = document.getElementById('cartHeaderSubtotal');
+        const cartItemsList = document.getElementById('cartItemsList');
+        const cartSubtotalEl = document.getElementById('cartSubtotal');
+        const cartShippingEl = document.getElementById('cartShipping');
+        const cartTotalEl = document.getElementById('cartTotal');
+        const shippingProgressText = document.getElementById('shippingProgressText');
+        const shippingProgressBar = document.getElementById('shippingProgressBar');
         const checkoutBtn = document.getElementById('checkoutBtn');
-        const checkoutNote = document.getElementById('checkoutNote');
-        const clearSearchBtn = document.getElementById('clearSearchBtn');
+
         const quickViewModal = document.getElementById('quickViewModal');
         const closeQvBtn = document.getElementById('closeQvBtn');
         const qvAddToCartBtn = document.getElementById('qvAddToCartBtn');
-        let activeQvKey = null;
+        const recentlyViewedSection = document.getElementById('recentlyViewedSection');
+        const recentlyViewedGrid = document.getElementById('recentlyViewedGrid');
+        const clearRecentBtn = document.getElementById('clearRecentBtn');
+
+        if (headerSellerSub) headerSellerSub.textContent = `Store > ${SELLER_ID}'s Vault`;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getPrice(card) {
+            if (card.sale_price !== null && card.sale_price !== undefined && Number(card.sale_price) > 0) {
+                return Number(card.sale_price);
+            }
+            return Number(card.price_usd) || 0;
+        }
 
         function showStoreToast(message, type = 'info') {
             const container = document.getElementById('storeToastContainer');
             if (!container) return;
             const palette = type === 'success'
                 ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
-                : 'bg-slate-900/95 border-slate-700 text-slate-100';
+                : type === 'error'
+                    ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+                    : 'bg-slate-900/95 border-slate-700 text-slate-100';
             const toast = document.createElement('div');
             toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur transition-all duration-300 ${palette}`;
             toast.textContent = message;
@@ -345,27 +423,252 @@
             }, 2600);
         }
 
+        function saveCart() {
+            try {
+                localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+            } catch {
+                // Ignore storage quota errors
+            }
+        }
+
+        function recordRecentlyViewed(key) {
+            if (!key) return;
+            recentlyViewedKeys = [key, ...recentlyViewedKeys.filter(k => k !== key)].slice(0, 4);
+            try {
+                localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentlyViewedKeys));
+            } catch {
+                // Ignore storage quota errors
+            }
+            renderRecentlyViewed();
+        }
+
+        function renderRecentlyViewed() {
+            if (!recentlyViewedSection || !recentlyViewedGrid) return;
+            const items = recentlyViewedKeys
+                .map(k => listings.find(c => c.key === k))
+                .filter(Boolean);
+            if (items.length === 0) {
+                recentlyViewedSection.classList.add('hidden');
+                return;
+            }
+            recentlyViewedSection.classList.remove('hidden');
+            recentlyViewedGrid.innerHTML = items.map(card => `
+                <button type="button" data-quickview="${escapeHtml(card.key)}" class="text-left bg-slate-900 border border-slate-800 hover:border-amber-500/50 rounded-xl p-2.5 flex items-center gap-2.5 transition">
+                    <img src="${escapeHtml(card.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(card.name)}" class="w-10 h-auto rounded-lg shrink-0" />
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold text-white truncate">${escapeHtml(card.name)}</p>
+                        <p class="text-[10px] text-slate-400 truncate">${escapeHtml(card.set_code)} • ${escapeHtml(card.condition || 'NM')}</p>
+                        <p class="text-xs font-bold text-emerald-400">$${getPrice(card).toFixed(2)}</p>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function buildSidebarCounts() {
+            const setCounts = {};
+            for (const c of listings) {
+                const code = (c.set_code || 'OTHER').toUpperCase();
+                setCounts[code] = (setCounts[code] || 0) + 1;
+            }
+            const sortedSets = Object.entries(setCounts).sort((a, b) => b[1] - a[1]);
+            if (sidebarSets) {
+                if (!sortedSets.length) {
+                    sidebarSets.innerHTML = '<p class="text-slate-500">No sets available.</p>';
+                } else {
+                    sidebarSets.innerHTML = sortedSets.map(([code, count]) => `
+                        <label class="flex items-center justify-between gap-2 cursor-pointer hover:text-white">
+                            <span class="flex items-center gap-2">
+                                <input type="checkbox" value="${escapeHtml(code)}" class="set-cb accent-amber-500 rounded" />
+                                <span>${escapeHtml(code)}</span>
+                            </span>
+                            <span class="text-[10px] text-slate-500">(${count})</span>
+                        </label>
+                    `).join('');
+                }
+            }
+        }
+
+        function getFilteredListings() {
+            const q = (storeSearchInput?.value || '').trim().toLowerCase();
+            const cat = document.querySelector('input[name="categoryFilter"]:checked')?.value || 'all';
+            const sets = [...document.querySelectorAll('.set-cb:checked')].map(el => el.value.toUpperCase());
+            const finishes = [...document.querySelectorAll('.finish-cb:checked')].map(el => el.value);
+            const conds = [...document.querySelectorAll('.cond-cb:checked')].map(el => el.value);
+            const colors = [...document.querySelectorAll('.color-cb:checked')].map(el => el.value);
+            const maxVal = Number(maxPriceSlider?.value || 250);
+            const hasMax = maxVal < 250;
+            const sort = storeSortSelect?.value || 'featured';
+
+            let result = listings.filter(c => {
+                if (q) {
+                    const hay = `${c.name} ${c.set_code} ${c.set_name || ''} ${c.collector_number || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                if (cat !== 'all' && (c.category || 'singles') !== cat) return false;
+                if (sets.length && !sets.includes((c.set_code || '').toUpperCase())) return false;
+                if (finishes.length && !finishes.includes(c.finish || 'nonfoil')) return false;
+                if (conds.length && !conds.includes((c.condition || 'NM').toUpperCase())) return false;
+                if (colors.length) {
+                    const cardColors = String(c.colors || 'C').split(',').map(s => s.trim());
+                    if (!colors.some(col => cardColors.includes(col))) return false;
+                }
+                if (hasMax && getPrice(c) > maxVal) return false;
+                return true;
+            });
+
+            if (sort === 'price_asc') result.sort((a, b) => getPrice(a) - getPrice(b));
+            else if (sort === 'price_desc') result.sort((a, b) => getPrice(b) - getPrice(a));
+            else if (sort === 'name_asc') result.sort((a, b) => a.name.localeCompare(b.name));
+
+            return result;
+        }
+
+        function renderStore() {
+            const items = getFilteredListings();
+            if (storeStatusText) {
+                storeStatusText.textContent = `Showing ${items.length} of ${listings.length} listing(s)`;
+            }
+            if (!items.length) {
+                storeGrid.innerHTML = '';
+                storeEmptyState.classList.remove('hidden');
+                return;
+            }
+            storeEmptyState.classList.add('hidden');
+            storeGrid.innerHTML = items.map(card => {
+                const price = getPrice(card);
+                const stock = Number(card.quantity) || 1;
+                const finish = card.finish || 'nonfoil';
+                const cond = (card.condition || 'NM').toUpperCase();
+                return `
+                    <article class="store-card bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+                        <button type="button" data-quickview="${escapeHtml(card.key)}" class="relative bg-slate-950 p-3 block w-full text-left group">
+                            <img src="${escapeHtml(card.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(card.name)}" class="w-full h-56 object-contain rounded-xl group-hover:scale-[1.02] transition" />
+                            ${stock === 1 ? '<span class="absolute top-4 left-4 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 shadow">Only 1 left</span>' : ''}
+                            ${finish !== 'nonfoil' ? `<span class="absolute top-4 right-4 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-indigo-600 text-white shadow">${escapeHtml(finish)}</span>` : ''}
+                        </button>
+                        <div class="p-3.5 flex-1 flex flex-col gap-2">
+                            <div class="min-w-0">
+                                <button type="button" data-quickview="${escapeHtml(card.key)}" class="text-sm font-bold text-white hover:text-amber-400 text-left line-clamp-1 transition">${escapeHtml(card.name)}</button>
+                                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(card.set_code)} • ${escapeHtml(cond)} • #${escapeHtml(card.collector_number || '—')}</p>
+                            </div>
+                            <div class="flex items-center justify-between pt-1 mt-auto">
+                                <span class="text-base font-bold text-emerald-400">$${price.toFixed(2)}</span>
+                                <span class="text-[11px] text-slate-400">${stock} in stock</span>
+                            </div>
+                            <button type="button" data-add-cart="${escapeHtml(card.key)}" class="w-full mt-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+                                Add to Cart
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderCart() {
+            const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
+            const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            const qualifiesFree = subtotal >= FREE_SHIPPING_THRESHOLD || totalItems === 0;
+            const shipping = totalItems === 0 ? 0 : (qualifiesFree ? 0 : FLAT_SHIPPING_RATE);
+            const total = subtotal + shipping;
+
+            if (cartCount) cartCount.textContent = totalItems;
+            if (cartDrawerCount) cartDrawerCount.textContent = totalItems;
+            if (cartHeaderSubtotal) cartHeaderSubtotal.textContent = `$${subtotal.toFixed(2)}`;
+            if (cartSubtotalEl) cartSubtotalEl.textContent = `$${subtotal.toFixed(2)}`;
+            if (cartShippingEl) cartShippingEl.textContent = totalItems === 0 ? '$0.00' : (qualifiesFree ? 'FREE' : `$${shipping.toFixed(2)}`);
+            if (cartTotalEl) cartTotalEl.textContent = `$${total.toFixed(2)}`;
+            if (checkoutBtn) checkoutBtn.disabled = totalItems === 0;
+
+            if (shippingProgressText && shippingProgressBar) {
+                if (subtotal >= FREE_SHIPPING_THRESHOLD) {
+                    shippingProgressText.innerHTML = `<strong class="text-emerald-400">You unlocked FREE shipping!</strong>`;
+                    shippingProgressBar.style.width = '100%';
+                } else {
+                    const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
+                    const pct = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
+                    shippingProgressText.innerHTML = `Add <strong>$${remaining.toFixed(2)}</strong> more for <strong class="text-emerald-400">FREE shipping</strong>!`;
+                    shippingProgressBar.style.width = `${pct}%`;
+                }
+            }
+
+            if (!cart.length) {
+                cartItemsList.innerHTML = `<p class="text-xs text-slate-500 text-center py-10">Your cart is empty.</p>`;
+                return;
+            }
+
+            cartItemsList.innerHTML = cart.map(item => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center gap-3">
+                    <img src="${escapeHtml(item.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(item.name)}" class="w-12 h-auto rounded-lg shrink-0" />
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-white truncate">${escapeHtml(item.name)}</p>
+                        <p class="text-[11px] text-slate-400">${escapeHtml(item.set_code)} • ${escapeHtml(item.finish || 'nonfoil')} • ${escapeHtml(item.condition || 'NM')}</p>
+                        <p class="text-xs font-bold text-emerald-400 mt-0.5">$${(item.price * item.qty).toFixed(2)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-cart-dec="${escapeHtml(item.key)}" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">−</button>
+                        <span class="text-xs font-semibold w-5 text-center">${item.qty}</span>
+                        <button type="button" data-cart-inc="${escapeHtml(item.key)}" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addCardToCart(key, openDrawer = false) {
+            const card = listings.find(c => c.key === key);
+            if (!card) return;
+            const maxStock = Number(card.quantity) || 1;
+            const existing = cart.find(i => i.key === key);
+            if (existing) {
+                if (existing.qty >= maxStock) {
+                    showStoreToast(`Only ${maxStock} copy(s) available in stock.`, 'error');
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    key: card.key,
+                    name: card.name,
+                    set_code: card.set_code,
+                    finish: card.finish || 'nonfoil',
+                    condition: card.condition || 'NM',
+                    price: getPrice(card),
+                    image_url: card.image_url || PLACEHOLDER_IMG,
+                    maxStock,
+                    qty: 1
+                });
+            }
+            saveCart();
+            renderCart();
+            showStoreToast(`Added ${card.name} to cart!`, 'success');
+            if (openDrawer) openCart();
+        }
+
+        function openCart() {
+            if (cartDrawer) cartDrawer.classList.remove('hidden');
+        }
+        function closeCart() {
+            if (cartDrawer) cartDrawer.classList.add('hidden');
+        }
+
         function openQuickView(card) {
             if (!quickViewModal || !card) return;
             activeQvKey = card.key;
+            recordRecentlyViewed(card.key);
             const cond = (card.condition || 'NM').toUpperCase();
             const guideMap = {
-                NM: 'Near Mint (NM): Minimal to no wear, clean edges and surface.',
-                LP: 'Lightly Played (LP): Minor edge wear or faint scuffing, tournament legal.',
-                MP: 'Moderately Played (MP): Noticeable wear or whitening, no structural damage.',
-                HP: 'Heavily Played (HP): Heavy wear or creasing, still sleeve-playable.'
+                NM: 'Near Mint — pack-fresh or minimal edge wear, no creases.',
+                LP: 'Lightly Played — minor edge or surface wear from light play.',
+                MP: 'Moderately Played — visible whitening, light scratching, or gentle creases.',
+                HP: 'Heavily Played — significant play wear, heavy whitening, or creases.'
             };
             document.getElementById('qvTitle').textContent = card.name;
-            document.getElementById('qvMeta').textContent = `${card.set_name || card.set_code} • #${card.collector_number || '—'}`;
-            const imgEl = document.getElementById('qvImg');
-            imgEl.src = card.image_url || PLACEHOLDER_IMG;
-            imgEl.alt = card.name;
+            document.getElementById('qvSubtitle').textContent = `${card.set_name || card.set_code} • #${card.collector_number || '—'}`;
+            document.getElementById('qvImg').src = card.image_url || PLACEHOLDER_IMG;
             document.getElementById('qvPrice').textContent = `$${getPrice(card).toFixed(2)}`;
-            document.getElementById('qvStock').textContent = card.quantity === 1 ? 'Only 1 left' : `${card.quantity} in stock`;
-            document.getElementById('qvCondition').textContent = cond;
+            document.getElementById('qvStock').textContent = `${card.quantity || 1} in stock`;
             document.getElementById('qvFinish').textContent = card.finish || 'nonfoil';
-            document.getElementById('qvSeller').textContent = SELLER_ID;
-            document.getElementById('qvConditionGuide').innerHTML = `<strong>Condition Guide:</strong> ${escapeHtml(guideMap[cond] || guideMap.NM)}`;
+            document.getElementById('qvCondition').textContent = cond;
+            document.getElementById('qvConditionGuide').textContent = guideMap[cond] || guideMap.NM;
             quickViewModal.classList.remove('hidden');
             quickViewModal.classList.add('flex');
         }
@@ -377,94 +680,6 @@
             activeQvKey = null;
         }
 
-        function addCardToCart(key, openDrawer = true) {
-            const card = listings.find(c => c.key === key);
-            if (!card) return;
-            if (!cart[key]) {
-                cart[key] = { ...card, price: getPrice(card), qty: 1 };
-            } else if (cart[key].qty < card.quantity) {
-                cart[key].qty += 1;
-            } else {
-                showStoreToast(`Max stock reached for ${card.name}.`);
-                return;
-            }
-            saveCartToStorage();
-            renderCart();
-            showStoreToast(`Added ${card.name} to cart!`, 'success');
-            if (openDrawer) cartDrawer.classList.remove('hidden');
-        }
-        }
-
-        function saveCartToStorage() {
-            try {
-                localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-            } catch {
-                // Ignore storage quota errors
-            }
-        }
-
-        function clearCartStorage() {
-            cart = {};
-            try {
-                localStorage.removeItem(CART_STORAGE_KEY);
-            } catch {
-                // Ignore
-            }
-        }
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        }
-
-        function getPrice(card) {
-            const p = card.sale_price !== null && card.sale_price !== undefined ? Number(card.sale_price) : Number(card.price_usd);
-            return Number.isFinite(p) ? p : 0;
-        }
-
-        function getCheckedValues(name) {
-            return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(el => el.value);
-        }
-
-        function matchesColorFilter(cardColorsStr, selectedColors) {
-            if (selectedColors.length === 0) return true;
-            const raw = String(cardColorsStr || '').trim();
-            if (!raw) return false;
-            if (raw === 'Land') return selectedColors.includes('Land');
-            if (raw === 'C') return selectedColors.includes('C');
-            const cols = raw.split(',').map(s => s.trim()).filter(Boolean);
-            if (selectedColors.includes('M') && cols.length > 1) return true;
-            return selectedColors.some(c => cols.includes(c));
-        }
-
-        function buildSidebarCounts() {
-            const setCounts = {};
-            const finishCounts = { foil: 0, nonfoil: 0, etched: 0 };
-            for (const c of listings) {
-                const s = (c.set_code || '').toUpperCase();
-                if (s) setCounts[s] = (setCounts[s] || 0) + 1;
-                if (c.finish === 'foil') finishCounts.foil++;
-                else if (c.finish === 'etched') finishCounts.etched++;
-                else finishCounts.nonfoil++;
-            }
-            document.getElementById('count-foil').textContent = `(${finishCounts.foil})`;
-            document.getElementById('count-nonfoil').textContent = `(${finishCounts.nonfoil})`;
-            document.getElementById('count-etched').textContent = `(${finishCounts.etched})`;
-
-            const setKeys = Object.keys(setCounts).sort();
-            if (setKeys.length === 0) {
-                setFilterList.innerHTML = `<p class="text-slate-500">No sets in stock</p>`;
-            } else {
-                setFilterList.innerHTML = setKeys.map(code => `
-                    <label class="flex items-center justify-between cursor-pointer">
-                        <span class="flex items-center gap-2"><input type="checkbox" name="set" value="${escapeHtml(code)}" class="accent-amber-500 rounded"> ${escapeHtml(code)}</span>
-                        <span class="text-slate-500">(${setCounts[code]})</span>
-                    </label>
-                `).join('');
-            }
-        }
-
         async function loadStore() {
             try {
                 const res = await fetch(`/api/store?seller=${encodeURIComponent(SELLER_ID)}`);
@@ -472,210 +687,116 @@
                 listings = await res.json();
                 buildSidebarCounts();
                 renderStore();
+                renderRecentlyViewed();
             } catch (err) {
-                console.error('Failed to load store:', err);
-                storeStatus.classList.remove('hidden');
-                storeStatus.textContent = 'Could not load store inventory right now. Please try again later.';
+                if (storeStatusText) storeStatusText.textContent = `Could not load store: ${err.message}`;
             }
         }
 
-        function renderStore() {
-            const q = searchInput.value.trim().toLowerCase();
-            const sort = sortSelect.value;
-            const selectedSets = getCheckedValues('set');
-            const selectedConds = getCheckedValues('condition');
-            const selectedFinishes = getCheckedValues('finish');
-            const selectedColors = getCheckedValues('color');
-            const maxPrice = Number(priceRangeInput.value) || 500;
-            const unlimitedPrice = maxPrice >= 500;
-
-            let filtered = listings.filter(c => {
-                const matchesQ = !q ||
-                    c.name.toLowerCase().includes(q) ||
-                    (c.set_code || '').toLowerCase().includes(q) ||
-                    (c.set_name || '').toLowerCase().includes(q) ||
-                    (c.finish || '').toLowerCase().includes(q);
-                const cat = (c.category || 'singles').toLowerCase();
-                const matchesCat = selectedCategory === 'all' || cat === selectedCategory;
-                const matchesSet = selectedSets.length === 0 || selectedSets.includes((c.set_code || '').toUpperCase());
-                const cond = (c.condition || 'NM').toUpperCase();
-                const matchesCond = selectedConds.length === 0 || selectedConds.includes(cond);
-                const matchesFinish = selectedFinishes.length === 0 || selectedFinishes.includes(c.finish);
-                const matchesColor = matchesColorFilter(c.colors, selectedColors);
-                const price = getPrice(c);
-                const matchesPrice = unlimitedPrice || price <= maxPrice;
-                return matchesQ && matchesCat && matchesSet && matchesCond && matchesFinish && matchesColor && matchesPrice;
-            });
-
-            if (sort === 'price_desc') filtered.sort((a, b) => getPrice(b) - getPrice(a));
-            else if (sort === 'price_asc') filtered.sort((a, b) => getPrice(a) - getPrice(b));
-            else if (sort === 'qty_asc') filtered.sort((a, b) => (a.quantity || 0) - (b.quantity || 0));
-            else filtered.sort((a, b) => a.name.localeCompare(b.name));
-
-            resultsCount.textContent = `Showing ${filtered.length} of ${listings.length} listings`;
-
-            if (filtered.length === 0) {
-                storeGrid.innerHTML = '';
-                storeStatus.classList.remove('hidden');
-                storeStatus.textContent = listings.length === 0
-                    ? 'No cards are currently listed for sale. Check back soon!'
-                    : 'No matching cards found. Try clearing a filter.';
-                return;
-            }
-
-            storeStatus.classList.add('hidden');
-            storeGrid.innerHTML = filtered.map(card => {
-                const price = getPrice(card);
-                const cond = card.condition || 'NM';
-                const lowStock = card.quantity === 1;
-                const badge = card.finish === 'foil'
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                    : card.finish === 'etched'
-                        ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
-                        : 'bg-slate-800/90 text-slate-300 border-slate-700';
-
-                return `
-                    <article class="store-card bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-                        <div class="relative bg-slate-950 p-2.5 cursor-pointer" data-quickview="${escapeHtml(card.key)}">
-                            <img
-                                src="${escapeHtml(card.image_url || PLACEHOLDER_IMG)}"
-                                alt="${escapeHtml(card.name)}"
-                                onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';"
-                                class="w-full h-auto rounded-xl object-cover"
-                            />
-                            <span class="absolute top-4 right-4 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${badge}">
-                                ${escapeHtml(card.finish)}
-                            </span>
-                            ${lowStock ? `<span class="absolute bottom-4 left-4 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600/95 text-white shadow">🔥 Only 1 Left</span>` : ''}
-                        </div>
-                        <div class="p-3.5 flex flex-col gap-2 flex-1">
-                            <div>
-                                <h3 data-quickview="${escapeHtml(card.key)}" class="font-bold text-sm text-white truncate cursor-pointer hover:text-amber-300 transition" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
-                                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(card.set_name || card.set_code)} • ${escapeHtml(cond)} • #${escapeHtml(card.collector_number)}</p>
-                                <p class="text-[11px] text-slate-500">Seller: ${escapeHtml(SELLER_ID)}</p>
-                            </div>
-                            <div class="mt-auto pt-2 flex items-center justify-between">
-                                <span class="text-lg font-bold text-emerald-400">$${price.toFixed(2)}</span>
-                                <span class="text-xs font-medium ${lowStock ? 'text-amber-400' : 'text-emerald-400'}">
-                                    ${lowStock ? 'Only 1 left' : `${card.quantity} in stock`}
-                                </span>
-                            </div>
-                            <button type="button" data-add="${escapeHtml(card.key)}" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4"></path>
-                                </svg>
-                                Add to Cart
-                            </button>
-                        </div>
-                    </article>
-                `;
-            }).join('');
+        // Event Listeners
+        if (mobileFilterToggle && storeSidebar) {
+            mobileFilterToggle.addEventListener('click', () => storeSidebar.classList.toggle('hidden'));
         }
-
-        function renderCart() {
-            const entries = Object.values(cart);
-            const totalItems = entries.reduce((sum, item) => sum + item.qty, 0);
-            const subtotal = entries.reduce((sum, item) => sum + item.qty * item.price, 0);
-            const qualifiesFreeShip = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0;
-            const shipping = qualifiesFreeShip ? 0 : FLAT_SHIPPING_RATE;
-            const total = subtotal + shipping;
-
-            cartCount.textContent = totalItems;
-            cartBtnTotal.textContent = `• $${subtotal.toFixed(2)}`;
-            drawerItemCount.textContent = `${totalItems} item${totalItems === 1 ? '' : 's'}`;
-            cartSubtotal.textContent = `$${subtotal.toFixed(2)}`;
-            cartShipping.textContent = shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`;
-            cartShipping.className = shipping === 0 ? 'font-semibold text-emerald-400' : 'font-semibold text-white';
-            cartTotal.textContent = `$${total.toFixed(2)}`;
-
-            if (subtotal > 0 && subtotal < FREE_SHIPPING_THRESHOLD) {
-                const diff = (FREE_SHIPPING_THRESHOLD - subtotal).toFixed(2);
-                freeShipHint.textContent = `Add $${diff} more to unlock FREE Shipping!`;
-                freeShipHint.classList.remove('hidden');
-            } else {
-                freeShipHint.classList.add('hidden');
-            }
-
-            if (entries.length === 0) {
-                cartItems.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Your cart is empty.</p>`;
-                return;
-            }
-
-            cartItems.innerHTML = entries.map(item => `
-                <div class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-                    <img src="${escapeHtml(item.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" class="w-12 h-auto rounded-lg shrink-0" />
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</p>
-                        <p class="text-[11px] text-slate-400">${escapeHtml(item.set_code)} • ${escapeHtml(item.finish)} • ${escapeHtml(item.condition || 'NM')}</p>
-                        <p class="text-xs font-semibold text-emerald-400">$${item.price.toFixed(2)}</p>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" data-dec="${escapeHtml(item.key)}" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-900 text-white text-xs font-bold">−</button>
-                        <span class="text-xs font-bold w-4 text-center">${item.qty}</span>
-                        <button type="button" data-inc="${escapeHtml(item.key)}" class="w-6 h-6 rounded bg-slate-800 hover:bg-emerald-900 text-white text-xs font-bold">+</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        // Events
-        mobileFilterBtn.addEventListener('click', () => filterSidebar.classList.toggle('hidden'));
-        filterSidebar.addEventListener('change', renderStore);
-        searchInput.addEventListener('input', () => {
-            if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', !searchInput.value.trim());
-            renderStore();
-        });
-        if (clearSearchBtn) {
-            clearSearchBtn.addEventListener('click', () => {
-                searchInput.value = '';
-                clearSearchBtn.classList.add('hidden');
-                searchInput.focus();
+        if (storeSearchInput) {
+            storeSearchInput.addEventListener('input', () => {
+                if (clearStoreSearchBtn) clearStoreSearchBtn.classList.toggle('hidden', !storeSearchInput.value);
                 renderStore();
             });
         }
-        sortSelect.addEventListener('change', renderStore);
-        priceRangeInput.addEventListener('input', () => {
-            const v = Number(priceRangeInput.value);
-            priceRangeLabel.textContent = v >= 500 ? '$500+' : `$${v}`;
-            renderStore();
-        });
-        categoryFilterList.addEventListener('click', (e) => {
-            const btn = e.target.closest('button[data-cat]');
-            if (!btn) return;
-            selectedCategory = btn.getAttribute('data-cat');
-            [...categoryFilterList.querySelectorAll('button')].forEach(b => {
-                b.className = b === btn
-                    ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 font-medium'
-                    : 'w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800';
+        if (clearStoreSearchBtn && storeSearchInput) {
+            clearStoreSearchBtn.addEventListener('click', () => {
+                storeSearchInput.value = '';
+                clearStoreSearchBtn.classList.add('hidden');
+                storeSearchInput.focus();
+                renderStore();
             });
-            renderStore();
-        });
-        resetFiltersBtn.addEventListener('click', () => {
-            searchInput.value = '';
-            selectedCategory = 'all';
-            priceRangeInput.value = 500;
-            priceRangeLabel.textContent = '$500+';
-            filterSidebar.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
-            [...categoryFilterList.querySelectorAll('button')].forEach((b, i) => {
-                b.className = i === 0
-                    ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 font-medium'
-                    : 'w-full text-left px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800';
+        }
+        if (storeSortSelect) storeSortSelect.addEventListener('change', renderStore);
+        if (maxPriceSlider) {
+            maxPriceSlider.addEventListener('input', () => {
+                const val = Number(maxPriceSlider.value);
+                if (maxPriceLabel) maxPriceLabel.textContent = val >= 250 ? 'Any' : `$${val}`;
+                renderStore();
             });
-            renderStore();
-        });
+        }
+        if (storeSidebar) {
+            storeSidebar.addEventListener('change', renderStore);
+        }
+        if (resetFiltersBtn) {
+            resetFiltersBtn.addEventListener('click', () => {
+                if (storeSearchInput) storeSearchInput.value = '';
+                if (clearStoreSearchBtn) clearStoreSearchBtn.classList.add('hidden');
+                const allRadio = document.querySelector('input[name="categoryFilter"][value="all"]');
+                if (allRadio) allRadio.checked = true;
+                document.querySelectorAll('.set-cb, .finish-cb, .cond-cb, .color-cb').forEach(cb => { cb.checked = false; });
+                if (maxPriceSlider) maxPriceSlider.value = '250';
+                if (maxPriceLabel) maxPriceLabel.textContent = 'Any';
+                renderStore();
+            });
+        }
 
-        storeGrid.addEventListener('click', (e) => {
-            const btn = e.target.closest('button[data-add]');
-            if (btn) {
-                addCardToCart(btn.getAttribute('data-add'), true);
-                return;
-            }
-            const qvTrigger = e.target.closest('[data-quickview]');
-            if (qvTrigger) {
-                const card = listings.find(c => c.key === qvTrigger.getAttribute('data-quickview'));
+        if (storeGrid) {
+            storeGrid.addEventListener('click', (e) => {
+                const addBtn = e.target.closest('button[data-add-cart]');
+                if (addBtn) {
+                    addCardToCart(addBtn.getAttribute('data-add-cart'), false);
+                    return;
+                }
+                const qvTrigger = e.target.closest('[data-quickview]');
+                if (qvTrigger) {
+                    const card = listings.find(c => c.key === qvTrigger.getAttribute('data-quickview'));
+                    if (card) openQuickView(card);
+                }
+            });
+        }
+
+        if (recentlyViewedGrid) {
+            recentlyViewedGrid.addEventListener('click', (e) => {
+                const trigger = e.target.closest('[data-quickview]');
+                if (!trigger) return;
+                const card = listings.find(c => c.key === trigger.getAttribute('data-quickview'));
                 if (card) openQuickView(card);
-            }
-        });
+            });
+        }
+        if (clearRecentBtn) {
+            clearRecentBtn.addEventListener('click', () => {
+                recentlyViewedKeys = [];
+                try {
+                    localStorage.removeItem(RECENT_STORAGE_KEY);
+                } catch {
+                    // Ignore
+                }
+                renderRecentlyViewed();
+            });
+        }
+
+        if (openCartBtn) openCartBtn.addEventListener('click', openCart);
+        if (closeCartBtn) closeCartBtn.addEventListener('click', closeCart);
+        if (cartBackdrop) cartBackdrop.addEventListener('click', closeCart);
+
+        if (cartItemsList) {
+            cartItemsList.addEventListener('click', (e) => {
+                const inc = e.target.closest('button[data-cart-inc]');
+                const dec = e.target.closest('button[data-cart-dec]');
+                if (inc) {
+                    const item = cart.find(i => i.key === inc.getAttribute('data-cart-inc'));
+                    if (item && item.qty < item.maxStock) {
+                        item.qty += 1;
+                        saveCart();
+                        renderCart();
+                    }
+                } else if (dec) {
+                    const key = dec.getAttribute('data-cart-dec');
+                    const item = cart.find(i => i.key === key);
+                    if (item) {
+                        item.qty -= 1;
+                        if (item.qty <= 0) cart = cart.filter(i => i.key !== key);
+                        saveCart();
+                        renderCart();
+                    }
+                }
+            });
+        }
 
         if (closeQvBtn) closeQvBtn.addEventListener('click', closeQuickView);
         if (quickViewModal) {
@@ -692,63 +813,44 @@
             });
         }
 
-        // v1.7.0: Keyboard shortcuts ('/' focuses search, 'Esc' closes modal/drawer)
+        if (checkoutBtn) {
+            checkoutBtn.addEventListener('click', async () => {
+                if (!cart.length) return;
+                checkoutBtn.disabled = true;
+                checkoutBtn.textContent = 'Redirecting to Stripe...';
+                try {
+                    const res = await fetch('/api/checkout', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            seller: SELLER_ID,
+                            items: cart.map(i => ({ key: i.key, qty: i.qty }))
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.url) throw new Error(data.error || 'Checkout failed.');
+                    window.location.href = data.url;
+                } catch (err) {
+                    showStoreToast(err.message, 'error');
+                    checkoutBtn.disabled = false;
+                    checkoutBtn.textContent = 'Checkout with Stripe';
+                }
+            });
+        }
+
+        // Keyboard shortcuts: '/' focuses search, 'Esc' closes modals/drawers
         document.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName) || '';
             const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
             if (e.key === '/' && !isTyping) {
                 e.preventDefault();
-                searchInput.focus();
+                if (storeSearchInput) storeSearchInput.focus();
             } else if (e.key === 'Escape') {
-                if (quickViewModal && !quickViewModal.classList.contains('hidden')) closeQuickView();
-                if (cartDrawer && !cartDrawer.classList.contains('hidden')) cartDrawer.classList.add('hidden');
+                closeQuickView();
+                closeCart();
                 if (isTyping) e.target.blur();
             }
         });
-
-        openCartBtn.addEventListener('click', () => cartDrawer.classList.remove('hidden'));
-        closeCartBtn.addEventListener('click', () => cartDrawer.classList.add('hidden'));
-        cartBackdrop.addEventListener('click', () => cartDrawer.classList.add('hidden'));
-
-        checkoutBtn.addEventListener('click', async () => {
-            const entries = Object.values(cart);
-            if (entries.length === 0) return;
-
-            checkoutBtn.disabled = true;
-            checkoutBtn.textContent = 'Redirecting to Stripe...';
-            checkoutNote.classList.add('hidden');
-
-            try {
-                const res = await fetch('/api/checkout', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        seller: SELLER_ID,
-                        items: entries.map(item => ({ key: item.key, qty: item.qty }))
-                    })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.url) {
-                    throw new Error(data.error || 'Could not start checkout.');
-                }
-                window.location.href = data.url;
-            } catch (err) {
-                checkoutNote.textContent = err.message;
-                checkoutNote.classList.remove('hidden');
-                checkoutBtn.disabled = false;
-                checkoutBtn.innerHTML = '<span>Checkout with Stripe</span><span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold tracking-wide lowercase">stripe</span>';
-            }
-        });
-
-        const urlStatus = new URLSearchParams(window.location.search).get('status');
-        if (urlStatus === 'success') {
-            clearCartStorage();
-            storeStatus.classList.remove('hidden');
-            storeStatus.textContent = 'Thank you for your order! Your payment was confirmed and inventory has been updated.';
-        } else if (urlStatus === 'cancel') {
-            storeStatus.classList.remove('hidden');
-            storeStatus.textContent = 'Checkout canceled. Your cards are still available in your cart.';
-        }
 
         renderCart();
         loadStore();
