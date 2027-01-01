@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.1</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -402,7 +402,7 @@
                     </div>
                     <!-- Hide Bulk & Grid / Table Layout Toggle -->
                     <div class="flex flex-wrap items-center gap-2">
-                        <span id="lowStockBadge" class="hidden px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-300"></span>
+                        <button id="lowStockBadge" type="button" class="hidden px-2.5 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-semibold text-amber-300 transition cursor-pointer" title="Click to filter store-listed items with 1 or fewer copies"></button>
                         <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-semibold text-slate-300 cursor-pointer hover:border-amber-500/40 transition">
                             <input id="hideBulkToggle" type="checkbox" class="accent-amber-500 rounded w-3.5 h-3.5" />
                             <span>Hide Bulk (&lt;$1)</span>
@@ -1795,6 +1795,19 @@
         const sortSelect = document.getElementById('sortSelect');
         const resetVaultFiltersBtn = document.getElementById('resetVaultFiltersBtn');
         const activeVaultColors = new Set();
+        let filterLowStockOnly = false;
+        const lowStockBadgeBtn = document.getElementById('lowStockBadge');
+        if (lowStockBadgeBtn) {
+            lowStockBadgeBtn.addEventListener('click', () => {
+                filterLowStockOnly = !filterLowStockOnly;
+                lowStockBadgeBtn.classList.toggle('bg-amber-500', filterLowStockOnly);
+                lowStockBadgeBtn.classList.toggle('text-slate-950', filterLowStockOnly);
+                lowStockBadgeBtn.classList.toggle('bg-amber-500/15', !filterLowStockOnly);
+                lowStockBadgeBtn.classList.toggle('text-amber-300', !filterLowStockOnly);
+                if (typeof applyVaultFilters === 'function') applyVaultFilters();
+                showToast(filterLowStockOnly ? 'Filtering: Low Stock Listed (≤1 copy)' : 'Showing all cards', 'info');
+            });
+        }
 
         function populateSavedSetsDropdown(cards) {
             const setFilterSelectEl = document.getElementById('setFilterSelect');
@@ -1824,6 +1837,7 @@
             const hideBulk = !!document.getElementById('hideBulkToggle')?.checked;
 
             let filtered = list.filter(c => {
+                if (filterLowStockOnly && (!c.for_sale || (Number(c.quantity) || 0) > 1)) return false;
                 if (q && !(c.name || '').toLowerCase().includes(q)) return false;
                 const code = (c.set_code || '').toUpperCase();
                 if (setTxt && !code.includes(setTxt)) return false;
@@ -1888,6 +1902,11 @@
                 if (tierFilterSelect) tierFilterSelect.value = 'all';
                 if (sortSelect) sortSelect.value = 'recent';
                 if (hideBulkToggle) hideBulkToggle.checked = false;
+                filterLowStockOnly = false;
+                if (lowStockBadgeBtn) {
+                    lowStockBadgeBtn.classList.remove('bg-amber-500', 'text-slate-950');
+                    lowStockBadgeBtn.classList.add('bg-amber-500/15', 'text-amber-300');
+                }
                 activeVaultColors.clear();
                 if (vaultColorChips) {
                     vaultColorChips.querySelectorAll('button[data-color]').forEach(btn => {
