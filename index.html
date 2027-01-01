@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.5</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.7</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -710,10 +710,32 @@
 
                     const activeSeller = data.seller_id || sellerId;
                     const activeName = data.display_name || displayName || activeSeller;
-            localStorage.setItem('mtg_vault_token', data.token);
-            localStorage.setItem('mtg_vault_seller', activeSeller);
-            localStorage.setItem('mtg_vault_display_name', activeName);
-        // v2.8.5: Restore syncStoreLinks & loadCollection renderer
+                    localStorage.setItem('mtg_vault_token', data.token);
+                    localStorage.setItem('mtg_vault_seller', activeSeller);
+                    localStorage.setItem('mtg_vault_display_name', activeName);
+
+                    const authBtnEl = document.getElementById('authBtn');
+                    if (authBtnEl) authBtnEl.textContent = `${activeName} (Sign Out)`;
+                    if (landingGate) landingGate.classList.add('hidden');
+                    if (vaultApp) vaultApp.classList.remove('hidden');
+
+                    syncStoreLinks(activeSeller);
+                    loadCollection();
+                } catch (err) {
+                    if (landingAuthError) {
+                        landingAuthError.textContent = err.message;
+                        landingAuthError.classList.remove('hidden');
+                    }
+                } finally {
+                    if (landingSubmitBtn) {
+                        landingSubmitBtn.disabled = false;
+                        landingSubmitBtn.textContent = landingAuthMode === 'register' ? 'Create Vault Account' : 'Enter Vault';
+                    }
+                }
+            });
+        }
+
+        // v2.8.6: Top-level collection state & renderer (accessible everywhere)
         window.collectionCards = [];
 
         function syncStoreLinks(sellerId) {
@@ -875,14 +897,7 @@
         if (localStorage.getItem('mtg_vault_token')) {
             loadCollection();
         }
-                } finally {
-                    if (landingSubmitBtn) {
-                        landingSubmitBtn.disabled = false;
-                        landingSubmitBtn.textContent = landingAuthMode === 'register' ? 'Create Vault Account' : 'Enter Vault';
-                    }
-                }
-            });
-        }
+        // [LOCKED: CORE_COLLECTION_END]
 
         // v2.8.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs or closes modals)
         document.addEventListener('keydown', (e) => {
@@ -1493,7 +1508,13 @@
         const ordersViewContainer = document.getElementById('ordersViewContainer');
         const analyticsViewContainer = document.getElementById('analyticsViewContainer');
         const ordersStatusText = document.getElementById('ordersStatusText');
+        const ordersTableBody = document.getElementById('ordersTableBody');
         const refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
+        const setSearchInput = document.getElementById('setSearchInput');
+        const setTypeFilter = document.getElementById('setTypeFilter');
+        const setSortSelect = document.getElementById('setSortSelect');
+        const setPageSize = document.getElementById('setPageSize');
+        const setsStatusText = document.getElementById('setsStatusText');
         const setsPrevBtn = document.getElementById('setsPrevBtn');
         const setsNextBtn = document.getElementById('setsNextBtn');
         const setsPageLabel = document.getElementById('setsPageLabel');
@@ -1505,31 +1526,25 @@
         let setsLoaded = false;
         let setsCurrentPage = 1;
 
-        function setMainView(view) {
-            const isCards = view === 'cards';
-            const isSets = view === 'sets';
-            const isOrders = view === 'orders';
-            const isAnalytics = view === 'analytics';
-
-            if (cardsViewContainer) cardsViewContainer.classList.toggle('hidden', !isCards);
-            if (setsViewContainer) setsViewContainer.classList.toggle('hidden', !isSets);
-            if (ordersViewContainer) ordersViewContainer.classList.toggle('hidden', !isOrders);
-            if (analyticsViewContainer) analyticsViewContainer.classList.toggle('hidden', !isAnalytics);
-
-            const activeTop = 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
-            const idleTop = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
-            if (viewCardsTab) viewCardsTab.className = isCards ? activeTop : idleTop;
-            if (viewSetsTab) viewSetsTab.className = isSets ? activeTop : idleTop;
-            if (viewOrdersTab) viewOrdersTab.className = isOrders ? activeTop : idleTop;
-            if (viewAnalyticsTab) viewAnalyticsTab.className = isAnalytics ? activeTop : idleTop;
-
-            if (sidebarViewCards) sidebarViewCards.className = isCards ? 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition' : 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-            if (sidebarViewSets) sidebarViewSets.className = isSets ? 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition' : 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-
-            if (isSets) loadScryfallSets();
-            if (isOrders) loadSellerOrders();
-            if (isAnalytics) renderAnalyticsView();
+        // [LOCKED: BROWSE_SETS_LOADER]
+        async function loadScryfallSets() {
+            if (setsLoaded) {
+                renderSetsView();
+                return;
+            }
+            if (setsStatusText) setsStatusText.textContent = 'Loading sets from Scryfall...';
+            try {
+                const res = await fetch('https://api.scryfall.com/sets');
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.details || 'Could not load sets.');
+                allScryfallSets = Array.isArray(data.data) ? data.data : [];
+                setsLoaded = true;
+                renderSetsView();
+            } catch (err) {
+                if (setsStatusText) setsStatusText.textContent = `Error loading sets: ${err.message}`;
+            }
         }
+        // [LOCKED: BROWSE_SETS_LOADER_END]
 
         if (viewCardsTab) viewCardsTab.addEventListener('click', () => setMainView('cards'));
         if (viewSetsTab) viewSetsTab.addEventListener('click', () => setMainView('sets'));
