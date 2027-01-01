@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.9</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -756,6 +756,7 @@
                                 <td class="px-3 py-2.5"><input type="checkbox" data-bulk-key="${escapeHtml(c.key)}" class="accent-amber-500 rounded cursor-pointer" /></td>
                                 <td class="px-4 py-2.5">
                                     <button type="button" data-open-detail="${escapeHtml(c.key)}" class="text-xs font-semibold text-white hover:text-amber-400 text-left transition">${escapeHtml(c.name)}</button>
+                                    ${c.notes ? `<p class="text-[10px] text-amber-300/80 mt-0.5 truncate max-w-[200px]" title="${escapeHtml(c.notes)}">📍 ${escapeHtml(c.notes)}</p>` : ''}
                                 </td>
                                 <td class="px-3 py-2.5 text-xs text-slate-300 uppercase">${escapeHtml(c.set_code || '')}</td>
                                 <td class="px-3 py-2.5 text-xs text-slate-400 capitalize">${escapeHtml(c.finish || 'nonfoil')} #${escapeHtml(c.collector_number || '—')}</td>
@@ -1282,7 +1283,7 @@
                 vaultSidebarEl.classList.toggle('hidden');
             });
         }
-
+        // [LOCKED: ORDERS_FULFILLMENT_START]
         // v1.9.0 / v3.0.7: Load Seller Order History from D1 (with Tracking & Shipped toggle)
         async function loadSellerOrders() {
             const token = localStorage.getItem('mtg_vault_token');
@@ -1405,7 +1406,7 @@
                 if (detailRow) detailRow.classList.toggle('hidden');
             });
         }
-
+        // [LOCKED: ORDERS_FULFILLMENT_END]
         // v2.5.0: CSV Export Format Presets (Moxfield / ManaBox / Generic)
         const exportCsvBtn = document.getElementById('exportCsvBtn');
         const csvExportModal = document.getElementById('csvExportModal');
