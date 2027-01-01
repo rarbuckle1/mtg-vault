@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.1</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.2</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -2079,7 +2079,8 @@
         });
         // [LOCKED: KEYBOARD_SHORTCUTS_END]
 
-        // v3.1.1: Wire View Tab Switcher (Cards / Browse Sets / Orders / Analytics)
+        // [LOCKED: VIEW_TABS_START]
+        // v3.1.1 / v3.1.2: Wire View Tab Switcher (Cards / Browse Sets / Orders / Analytics)
         function switchCollectionView(view) {
             const containers = {
                 cards: cardsViewContainer,
@@ -2131,7 +2132,7 @@
                 const total = s.card_count || 1;
                 const pct = Math.min(100, Math.round((owned / total) * 100));
                 return `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+                    <button type="button" data-filter-set="${escapeHtml((s.code || '').toUpperCase())}" class="text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/40 rounded-2xl p-4 space-y-2 transition">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-bold text-white truncate">${escapeHtml(s.name)}</span>
                             <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-amber-400">${escapeHtml(s.code)}</span>
@@ -2140,9 +2141,21 @@
                         <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                             <div class="h-full bg-indigo-500 rounded-full" style="width:${pct}%"></div>
                         </div>
-                    </div>
+                    </button>
                 `;
             }).join('');
+        }
+
+        if (setsGrid) {
+            setsGrid.addEventListener('click', (e) => {
+                const card = e.target.closest('button[data-filter-set]');
+                if (!card) return;
+                const code = card.getAttribute('data-filter-set');
+                if (setCodeInput) setCodeInput.value = code;
+                switchCollectionView('cards');
+                if (typeof applyVaultFilters === 'function') applyVaultFilters();
+                showToast(`Filtered collection to set ${code}`, 'info');
+            });
         }
 
         if (viewCardsTab) viewCardsTab.addEventListener('click', () => switchCollectionView('cards'));
@@ -2155,6 +2168,7 @@
         if (setSearchInput) setSearchInput.addEventListener('input', renderSetsView);
         if (setTypeFilter) setTypeFilter.addEventListener('change', renderSetsView);
         if (setSortSelect) setSortSelect.addEventListener('change', renderSetsView);
+        // [LOCKED: VIEW_TABS_END]
     </script>
 </body>
 </html>
