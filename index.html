@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.1.4</title>
+    <title>MTG Vault Prototype v3.1.5</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.4</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.5</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -66,7 +66,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.4</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.5</span>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -1047,6 +1047,120 @@
             });
             if (view === 'sets') renderSetsView();
             if (view === 'orders') loadSellerOrders();
+            if (view === 'analytics') renderAnalyticsView();
+        }
+
+        // v3.1.5: Live Collection Analytics View
+        function renderAnalyticsView() {
+            const container = document.getElementById('analyticsContent');
+            if (!container) return;
+
+            if (!collection.length) {
+                container.innerHTML = `<div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">No cards in your Vault yet. Add cards to see analytics.</div>`;
+                return;
+            }
+
+            let totalVal = 0;
+            let foilVal = 0;
+            let foilQty = 0;
+            let nonfoilVal = 0;
+            let nonfoilQty = 0;
+            const setMap = {};
+
+            for (const c of collection) {
+                const q = Number(c.quantity) || 1;
+                const p = Number(c.price_usd) || 0;
+                const val = q * p;
+                totalVal += val;
+                if ((c.finish || 'nonfoil') !== 'nonfoil') {
+                    foilVal += val;
+                    foilQty += q;
+                } else {
+                    nonfoilVal += val;
+                    nonfoilQty += q;
+                }
+                const code = (c.set_code || 'OTHER').toUpperCase();
+                if (!setMap[code]) setMap[code] = { code, qty: 0, value: 0 };
+                setMap[code].qty += q;
+                setMap[code].value += val;
+            }
+
+            const topCards = [...collection]
+                .sort((a, b) => (Number(b.price_usd) || 0) - (Number(a.price_usd) || 0))
+                .slice(0, 5);
+
+            const topSets = Object.values(setMap)
+                .sort((a, b) => b.value - a.value)
+                .slice(0, 5);
+
+            const foilPct = totalVal > 0 ? Math.round((foilVal / totalVal) * 100) : 0;
+            const nonfoilPct = totalVal > 0 ? 100 - foilPct : 0;
+
+            container.innerHTML = `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <h3 class="text-sm font-bold text-white">Top 5 Most Valuable Cards</h3>
+                    <div class="space-y-2">
+                        ${topCards.map((c, i) => `
+                            <button type="button" data-open-card="${escapeHtml(c.key)}" class="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 transition">
+                                <div class="min-w-0 flex items-center gap-2.5">
+                                    <span class="text-xs font-bold text-amber-400 w-4">${i + 1}.</span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold text-white truncate">${escapeHtml(c.name)}</p>
+                                        <p class="text-[10px] text-slate-400 uppercase">${escapeHtml(c.set_code)} • ${escapeHtml(c.finish || 'nonfoil')} • ×${Number(c.quantity) || 1}</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-emerald-400 shrink-0">$${Number(c.price_usd || 0).toFixed(2)}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <h3 class="text-sm font-bold text-white">Top 5 Sets by Market Value</h3>
+                    <div class="space-y-3">
+                        ${topSets.map(s => {
+                            const pct = totalVal > 0 ? Math.max(2, Math.round((s.value / totalVal) * 100)) : 0;
+                            return `
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="font-semibold text-white uppercase">${escapeHtml(s.code)} <span class="text-slate-400 font-normal">(${s.qty} cards)</span></span>
+                                        <span class="font-bold text-emerald-400">$${s.value.toFixed(2)} (${pct}%)</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                                        <div class="h-full bg-amber-500 rounded-full" style="width: ${pct}%"></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <h3 class="text-sm font-bold text-white">Foil vs. Nonfoil Breakdown</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-slate-400">Nonfoil</p>
+                                <p class="text-lg font-bold text-white mt-0.5">$${nonfoilVal.toFixed(2)}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">${nonfoilPct}%</span>
+                                <p class="text-[11px] text-slate-400 mt-1">${nonfoilQty} card(s)</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950 border border-indigo-500/30 rounded-xl p-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-indigo-300">Foil / Etched</p>
+                                <p class="text-lg font-bold text-emerald-400 mt-0.5">$${foilVal.toFixed(2)}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold">${foilPct}%</span>
+                                <p class="text-[11px] text-slate-400 mt-1">${foilQty} card(s)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
         }
 
         viewCardsTab?.addEventListener('click', () => switchCollectionView('cards'));
