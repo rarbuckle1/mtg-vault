@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.2</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.3</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -799,8 +799,18 @@
                 searchResults.innerHTML = '';
 
                 try {
-                    const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}`);
-                    const data = await res.json();
+                    // Use exact-name match first when the query doesn't already use Scryfall syntax (like set:sld)
+                    const hasSyntax = /[:=<>]/.test(query);
+                    const scryfallQuery = hasSyntax ? query : `!"${query}"`;
+                    let res = await fetch(`https://api.scryfall.com/cards/search?unique=prints&order=released&dir=desc&q=${encodeURIComponent(scryfallQuery)}`);
+                    let data = await res.json();
+
+                    // If no exact name match was found, fall back to a name-only substring search
+                    if (!res.ok && !hasSyntax) {
+                        res = await fetch(`https://api.scryfall.com/cards/search?unique=cards&q=${encodeURIComponent(query)}`);
+                        data = await res.json();
+                    }
+
                     if (!res.ok) {
                         throw new Error(data.details || 'No cards found for that search.');
                     }
