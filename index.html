@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.1.9</title>
+    <title>MTG Vault Prototype v3.2.0</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.9</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.0</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -66,7 +66,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.9</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.0</span>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -651,6 +651,83 @@
             }
         }
 
+        function renderCollection(cards = []) {
+            const total = cards.length;
+            const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * PAGE_SIZE;
+            const pageItems = cards.slice(start, start + PAGE_SIZE);
+
+            if (paginationInfo) {
+                paginationInfo.textContent = total === 0
+                    ? 'Showing 0 cards'
+                    : `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, total)} of ${total} card(s)`;
+            }
+            if (pageIndicator) pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
+            if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
+            if (nextPageBtn) nextPageBtn.disabled = currentPage >= totalPages;
+
+            if (collectionGridEl) {
+                if (!pageItems.length) {
+                    collectionGridEl.innerHTML = `<div class="col-span-full bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-10 text-center text-xs text-slate-400">No cards match your current filters.</div>`;
+                } else {
+                    collectionGridEl.innerHTML = pageItems.map(c => {
+                        const img = c.image_url || PLACEHOLDER_IMG;
+                        const p = Number(c.price_usd) || 0;
+                        const sp = (c.sale_price !== null && c.sale_price !== undefined && Number(c.sale_price) > 0) ? Number(c.sale_price) : p;
+                        const finish = c.finish || 'nonfoil';
+                        return `
+                            <div class="card-hover bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2">
+                                <button type="button" data-open-card="${escapeHtml(c.key)}" class="relative bg-slate-950 rounded-xl p-1.5 block w-full">
+                                    <img src="${escapeHtml(img)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(c.name)}" class="w-full h-48 object-contain rounded-lg" />
+                                    ${c.for_sale ? '<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold">LISTED</span>' : ''}
+                                    ${finish !== 'nonfoil' ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-bold uppercase">${escapeHtml(finish)}</span>` : ''}
+                                </button>
+                                <div class="min-w-0">
+                                    <button type="button" data-open-card="${escapeHtml(c.key)}" class="text-xs font-bold text-white hover:text-amber-400 text-left truncate block w-full">${escapeHtml(c.name)}</button>
+                                    <p class="text-[10px] text-slate-400 truncate">${escapeHtml(c.set_code)} • ${escapeHtml(c.condition || 'NM')} • ×${Number(c.quantity) || 1}</p>
+                                </div>
+                                <div class="flex items-center justify-between pt-0.5 mt-auto text-xs">
+                                    <span class="font-bold text-emerald-400">$${p.toFixed(2)}</span>
+                                    ${c.for_sale ? `<span class="text-[10px] text-amber-300 font-semibold">Sale $${sp.toFixed(2)}</span>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            if (collectionTableBodyEl) {
+                if (!pageItems.length) {
+                    collectionTableBodyEl.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">No cards match your current filters.</td></tr>`;
+                } else {
+                    collectionTableBodyEl.innerHTML = pageItems.map(c => {
+                        const checked = selectedKeys.has(c.key) ? 'checked' : '';
+                        const p = Number(c.price_usd) || 0;
+                        return `
+                            <tr class="hover:bg-slate-800/40 transition">
+                                <td class="p-3"><input type="checkbox" data-select-key="${escapeHtml(c.key)}" ${checked} class="accent-amber-500 rounded" /></td>
+                                <td class="p-3">
+                                    <button type="button" data-open-card="${escapeHtml(c.key)}" class="font-semibold text-white hover:text-amber-400 text-left">${escapeHtml(c.name)}</button>
+                                    ${c.notes ? `<div class="text-[10px] text-amber-300/80 mt-0.5">📍 ${escapeHtml(c.notes)}</div>` : ''}
+                                </td>
+                                <td class="p-3 text-slate-300 uppercase">${escapeHtml(c.set_code)}</td>
+                                <td class="p-3 text-slate-400">${escapeHtml(c.finish || 'nonfoil')} / ${escapeHtml(c.condition || 'NM')}</td>
+                                <td class="p-3 font-semibold text-white">${Number(c.quantity) || 1}</td>
+                                <td class="p-3 font-bold text-emerald-400">$${p.toFixed(2)}</td>
+                                <td class="p-3">
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" data-toggle-sale="${escapeHtml(c.key)}" ${c.for_sale ? 'checked' : ''} class="accent-amber-500 rounded" />
+                                        <input type="number" step="0.01" min="0" data-sale-price="${escapeHtml(c.key)}" value="${c.sale_price ?? ''}" placeholder="${p.toFixed(2)}" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs" />
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
         function setLayout(layout) {
             currentLayout = layout;
             localStorage.setItem('mtg_vault_layout', layout);
@@ -671,6 +748,8 @@
             }
         }
 
+        layoutGridBtn?.addEventListener('click', () => setLayout('grid'));
+        layoutTableBtn?.addEventListener('click', () => setLayout('table'));
         if (prevPageBtn) prevPageBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderCollection(filteredCollection); } });
         if (nextPageBtn) nextPageBtn.addEventListener('click', () => { currentPage++; renderCollection(filteredCollection); });
         // [LOCKED: CORE_COLLECTION_END]
@@ -931,6 +1010,48 @@
                 vaultSidebarEl.classList.toggle('hidden');
             });
         }
+
+        // [LOCKED: ORDERS_FULFILLMENT_START]
+        async function loadSellerOrders() {
+            const token = localStorage.getItem('mtg_vault_token');
+            const statusText = document.getElementById('ordersStatusText');
+            const tbody = document.getElementById('ordersTableBody');
+            if (!token || !tbody) return;
+            if (statusText) statusText.textContent = 'Loading orders...';
+            try {
+                const res = await fetch('/api/orders', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const orders = await res.json();
+                if (statusText) statusText.textContent = `${Array.isArray(orders) ? orders.length : 0} order(s) found.`;
+                if (!Array.isArray(orders) || !orders.length) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">No orders yet.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = orders.map(o => `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="p-3 font-mono text-amber-300">${escapeHtml(o.id || '—')}</td>
+                        <td class="p-3 text-slate-200">${escapeHtml(o.buyer_email || '—')}</td>
+                        <td class="p-3 font-bold text-emerald-400">$${Number(o.total_usd || 0).toFixed(2)}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${o.status === 'shipped' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${escapeHtml(o.status || 'paid')}</span></td>
+                        <td class="p-3 text-slate-400">${escapeHtml(o.created_at ? String(o.created_at).slice(0, 10) : '—')}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                if (statusText) statusText.textContent = `Could not load orders: ${err.message}`;
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-rose-400">Failed to load orders.</td></tr>`;
+            }
+        }
+        document.getElementById('refreshOrdersBtn')?.addEventListener('click', loadSellerOrders);
+        // [LOCKED: ORDERS_FULFILLMENT_END]
+
+        // [LOCKED: VIEW_TABS_START]
+        const viewCardsTab = document.getElementById('viewCardsTab');
+        const viewSetsTab = document.getElementById('viewSetsTab');
+        const viewOrdersTab = document.getElementById('viewOrdersTab');
+        const viewAnalyticsTab = document.getElementById('viewAnalyticsTab');
+
         // v3.1.8: Fetch & cache Scryfall set metadata for full names, release dates, card counts, and set symbols
         async function loadScryfallSetsMeta() {
             if (scryfallSetsMeta) return scryfallSetsMeta;
@@ -1410,7 +1531,6 @@
                 const notFound = [];
 
                 try {
-                    // Scryfall /cards/collection supports up to 75 identifiers per request
                     for (let i = 0; i < parsed.length; i += 75) {
                         const chunk = parsed.slice(i, i + 75);
                         const qtyByName = {};
