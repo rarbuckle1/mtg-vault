@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.8</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.9</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -662,6 +662,36 @@
                 }
             });
         }
+
+        // v3.0.9: Restore existing session on load & wire Sign Out button
+        const authBtn = document.getElementById('authBtn');
+        if (authBtn) {
+            authBtn.addEventListener('click', () => {
+                localStorage.removeItem('mtg_vault_token');
+                localStorage.removeItem('mtg_vault_seller');
+                localStorage.removeItem('mtg_vault_display_name');
+                if (vaultApp) vaultApp.classList.add('hidden');
+                if (landingGate) landingGate.classList.remove('hidden');
+                authBtn.textContent = 'Sign In';
+            });
+        }
+
+        (function restoreVaultSession() {
+            try {
+                const token = localStorage.getItem('mtg_vault_token');
+                const seller = localStorage.getItem('mtg_vault_seller') || 'default';
+                const name = localStorage.getItem('mtg_vault_display_name') || seller;
+                if (token) {
+                    if (authBtn) authBtn.textContent = `${name} (Sign Out)`;
+                    if (landingGate) landingGate.classList.add('hidden');
+                    if (vaultApp) vaultApp.classList.remove('hidden');
+                    if (typeof syncStoreLinks === 'function') syncStoreLinks(seller);
+                    if (typeof loadCollection === 'function') loadCollection();
+                }
+            } catch {
+                // Ignore storage errors and leave login gate visible
+            }
+        })();
         // [LOCKED: CORE_AUTH_END]
 
         // [LOCKED: CORE_COLLECTION_START]
