@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.1</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.2</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -773,120 +773,129 @@
             });
         }
 
-        // v2.4.0: Format daily price trend badge (↑ green / ↓ red)
-        function formatPriceTrend(card) {
-            const curr = Number(card.price_usd) || 0;
-            const prev = Number(card.prev_price_usd);
-            if (!Number.isFinite(prev) || prev <= 0 || Math.abs(curr - prev) < 0.01) return '';
-            const diff = curr - prev;
-            const arrow = diff > 0 ? '↑' : '↓';
-            const cls = diff > 0 ? 'text-emerald-400' : 'text-rose-400';
-            return `<span class="ml-1 text-[10px] font-semibold ${cls}" title="Previous: $${prev.toFixed(2)}">${arrow}$${Math.abs(diff).toFixed(2)}</span>`;
-        }
+        // v2.8.2: Scryfall Search & Add-to-Vault Handler
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchStatus = document.getElementById('searchStatus');
+        const searchResults = document.getElementById('searchResults');
+        let lastSearchCards = [];
 
-        // v2.2.0: Lightweight Toast Notification Helper
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-            const palette = type === 'success'
-                ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
-                : type === 'error'
-                    ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
-                    : 'bg-slate-900/95 border-slate-700 text-slate-100';
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur transition-all duration-300 ${palette}`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-6px)';
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        // v2.2.0: Keep Storefront links synced with the active signed-in seller
-        function syncStoreLinks(sellerId) {
-            const id = (sellerId || 'default').trim().toLowerCase();
-            const href = `/store.html?seller=${encodeURIComponent(id)}`;
-            const storeLinkEl = document.getElementById('storeLink');
-            const statStoreLinkEl = document.getElementById('statStoreLink');
-            if (storeLinkEl) storeLinkEl.href = href;
-            if (statStoreLinkEl) statStoreLinkEl.href = href;
-        }
-
-        // v2.2.0: Copy public Storefront URL to clipboard
-        const copyStoreLinkBtn = document.getElementById('copyStoreLinkBtn');
-        if (copyStoreLinkBtn) {
-            copyStoreLinkBtn.addEventListener('click', () => {
-                const seller = (localStorage.getItem('mtg_vault_seller') || 'default').trim().toLowerCase();
-                const fullUrl = `${window.location.origin}/store.html?seller=${encodeURIComponent(seller)}`;
-                const temp = document.createElement('textarea');
-                temp.value = fullUrl;
-                document.body.appendChild(temp);
-                temp.select();
-                try {
-                    document.execCommand('copy');
-                    showToast(`Copied storefront link: ${fullUrl}`, 'success');
-                } catch {
-                    showToast('Could not copy link automatically.', 'error');
-                }
-                temp.remove();
-            });
-        }
-
-        // v2.2.0: Keyboard shortcuts ('/' focuses Scryfall search, 'Esc' blurs)
-        document.addEventListener('keydown', (e) => {
-            const tag = (e.target && e.target.tagName) || '';
-            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-            if (e.key === '/' && !isTyping) {
+        if (searchForm && searchInput && searchResults) {
+            searchForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const si = document.getElementById('searchInput');
-                if (si) si.focus();
-            } else if (e.key === 'Escape' && isTyping) {
-                e.target.blur();
-            }
-        });
+                const query = searchInput.value.trim();
+                if (!query) return;
 
-        // v2.3.0: Expand order row & save tracking number / shipped status
-        const ordersTableBody = document.getElementById('ordersTableBody');
-        if (ordersTableBody) {
-            ordersTableBody.addEventListener('click', async (e) => {
-                const shipBtn = e.target.closest('button[data-mark-shipped]');
-                if (shipBtn) {
-                    const orderId = shipBtn.getAttribute('data-mark-shipped');
-                    const inputEl = ordersTableBody.querySelector(`input[data-tracking-input="${orderId}"]`);
-                    const tracking_number = (inputEl?.value || '').trim();
-                    const token = localStorage.getItem('mtg_vault_token');
-                    if (!token) return;
+                if (searchBtn) {
+                    searchBtn.disabled = true;
+                    searchBtn.textContent = 'Searching...';
+                }
+                if (searchStatus) {
+                    searchStatus.classList.remove('hidden');
+                    searchStatus.className = 'text-xs text-slate-400';
+                    searchStatus.textContent = `Searching Scryfall for "${query}"...`;
+                }
+                searchResults.innerHTML = '';
 
-                    shipBtn.disabled = true;
-                    shipBtn.textContent = 'Saving...';
-                    try {
-                        const res = await fetch('/api/orders', {
-                            method: 'PATCH',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${token}`
-                            },
-                            body: JSON.stringify({ id: orderId, status: 'shipped', tracking_number })
-                        });
-                        const data = await res.json();
-                        if (!res.ok) throw new Error(data.error || 'Could not update order.');
-                        showToast('Order marked as shipped!', 'success');
-                        loadSellerOrders();
-                    } catch (err) {
-                        showToast(err.message, 'error');
-                        shipBtn.disabled = false;
-                        shipBtn.textContent = 'Mark Shipped';
+                try {
+                    const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}`);
+                    const data = await res.json();
+                    if (!res.ok) {
+                        throw new Error(data.details || 'No cards found for that search.');
                     }
+
+                    lastSearchCards = (data.data || []).slice(0, 20);
+                    if (searchStatus) {
+                        searchStatus.textContent = `Showing ${lastSearchCards.length} of ${data.total_cards || lastSearchCards.length} result(s).`;
+                    }
+
+                    searchResults.innerHTML = lastSearchCards.map((card, idx) => {
+                        const img = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal || 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
+                        const price = Number(card.prices?.usd || card.prices?.usd_foil || 0).toFixed(2);
+                        const setCode = (card.set || '').toUpperCase();
+                        return `
+                            <div class="mtg-card bg-slate-950 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2">
+                                <img src="${img}" alt="${card.name.replace(/"/g, '&quot;')}" class="w-full h-56 object-contain rounded-xl bg-slate-900" loading="lazy" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xs font-bold text-white line-clamp-1">${card.name}</p>
+                                    <p class="text-[11px] text-slate-400 truncate">${setCode} • #${card.collector_number || '—'}</p>
+                                </div>
+                                <div class="flex items-center justify-between pt-1 gap-2">
+                                    <span class="text-sm font-bold text-emerald-400">$${price}</span>
+                                    <button type="button" data-add-search-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                                        + Add
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } catch (err) {
+                    if (searchStatus) {
+                        searchStatus.className = 'text-xs text-rose-400';
+                        searchStatus.textContent = err.message;
+                    }
+                } finally {
+                    if (searchBtn) {
+                        searchBtn.disabled = false;
+                        searchBtn.textContent = '🔍 Search Scryfall';
+                    }
+                }
+            });
+
+            searchResults.addEventListener('click', async (e) => {
+                const btn = e.target.closest('button[data-add-search-idx]');
+                if (!btn) return;
+                const token = localStorage.getItem('mtg_vault_token');
+                if (!token) {
+                    showToast('Please sign in first to add cards.', 'error');
                     return;
                 }
+                const card = lastSearchCards[Number(btn.getAttribute('data-add-search-idx'))];
+                if (!card) return;
 
-                const toggleRow = e.target.closest('tr[data-order-toggle]');
-                if (toggleRow) {
-                    const orderId = toggleRow.getAttribute('data-order-toggle');
-                    const detailRow = ordersTableBody.querySelector(`tr[data-order-detail="${orderId}"]`);
-                    if (detailRow) detailRow.classList.toggle('hidden');
+                const priceUsd = Number(card.prices?.usd || card.prices?.usd_foil || 0);
+                const imageUrl = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal || '';
+                const colors = (card.colors || card.card_faces?.[0]?.colors || []).join(',') || ((card.type_line || '').includes('Land') ? 'Land' : 'C');
+                const key = `${card.id}-nonfoil`;
+
+                btn.disabled = true;
+                btn.textContent = 'Adding...';
+                try {
+                    const res = await fetch('/api/cards', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                            key,
+                            scryfall_id: card.id,
+                            name: card.name,
+                            set_code: (card.set || '').toUpperCase(),
+                            set_name: card.set_name || '',
+                            collector_number: card.collector_number || '',
+                            finish: 'nonfoil',
+                            quantity: 1,
+                            price_usd: priceUsd,
+                            sale_price: null,
+                            for_sale: 0,
+                            condition: 'NM',
+                            category: 'singles',
+                            colors,
+                            image_url: imageUrl,
+                            added_at: new Date().toISOString()
+                        })
+                    });
+                    if (!res.ok) throw new Error('Could not save card to Vault.');
+                    btn.textContent = '✓ Added';
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-slate-700 text-emerald-300 text-xs font-semibold';
+                    showToast(`Added ${card.name} to your Vault!`, 'success');
+                    if (typeof loadCollection === 'function') loadCollection();
+                } catch (err) {
+                    btn.disabled = false;
+                    btn.textContent = '+ Add';
+                    showToast(err.message, 'error');
                 }
             });
         }
