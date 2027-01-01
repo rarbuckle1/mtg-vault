@@ -29,10 +29,25 @@
                 <div class="hidden sm:block">
                     <h1 class="text-base font-bold tracking-tight text-white leading-tight flex items-center gap-2">
                         MTG Vault Store
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.6.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.7.0</span>
                     </h1>
                     <p id="headerSellerSub" class="text-[11px] text-slate-400">Store &gt; default's Vault</p>
                 </div>
+            </a>
+
+            <!-- Global Search Bar -->
+            <div class="flex-1 min-w-[200px] max-w-2xl relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"></path>
+                </svg>
+                <input
+                    id="searchInput"
+                    type="text"
+                    placeholder="Search singles, sets, foils, or press / ..."
+                    class="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <button id="clearSearchBtn" type="button" title="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center">×</button>
+            </div>
             </a>
 
             <!-- Global Search Bar -->
@@ -230,8 +245,44 @@
     </div>
 
     <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        MTG Vault Store <span class="text-slate-400">v1.6.0</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
+        MTG Vault Store <span class="text-slate-400">v1.7.0</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
     </footer>
+
+    <!-- v1.7.0: Toast Notification Container -->
+    <div id="storeToastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- v1.7.0: Card Quick-View Modal -->
+    <div id="quickViewModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 id="qvTitle" class="text-lg font-bold text-white truncate">Card Name</h3>
+                    <p id="qvMeta" class="text-xs text-slate-400">Set • #001 • NM • Nonfoil</p>
+                </div>
+                <button id="closeQvBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
+                <img id="qvImg" src="" alt="" class="w-48 h-auto rounded-xl bg-slate-950 border border-slate-800 object-cover shrink-0 shadow-lg" />
+                <div class="flex-1 space-y-3 w-full">
+                    <div class="flex items-baseline justify-between">
+                        <span id="qvPrice" class="text-2xl font-bold text-emerald-400">$0.00</span>
+                        <span id="qvStock" class="text-xs font-semibold text-emerald-400">In stock</span>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5 text-xs">
+                        <div class="flex justify-between"><span class="text-slate-400">Condition</span><span id="qvCondition" class="font-semibold text-white">NM</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Finish</span><span id="qvFinish" class="font-semibold text-white capitalize">nonfoil</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Seller</span><span id="qvSeller" class="font-semibold text-amber-400">default</span></div>
+                    </div>
+                    <p id="qvConditionGuide" class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5">
+                        <strong>Condition Guide:</strong> Near Mint (NM) cards show minimal to no wear.
+                    </p>
+                    <button id="qvAddToCartBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 text-sm font-bold transition">
+                        Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script>
         const PLACEHOLDER_IMG = 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
@@ -271,19 +322,77 @@
         const cartTotal = document.getElementById('cartTotal');
         const checkoutBtn = document.getElementById('checkoutBtn');
         const checkoutNote = document.getElementById('checkoutNote');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const quickViewModal = document.getElementById('quickViewModal');
+        const closeQvBtn = document.getElementById('closeQvBtn');
+        const qvAddToCartBtn = document.getElementById('qvAddToCartBtn');
+        let activeQvKey = null;
 
-        let listings = [];
-        let cart = loadCartFromStorage();
-        let selectedCategory = 'all';
+        function showStoreToast(message, type = 'info') {
+            const container = document.getElementById('storeToastContainer');
+            if (!container) return;
+            const palette = type === 'success'
+                ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+                : 'bg-slate-900/95 border-slate-700 text-slate-100';
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur transition-all duration-300 ${palette}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
 
-        function loadCartFromStorage() {
-            try {
-                const raw = localStorage.getItem(CART_STORAGE_KEY);
-                const parsed = raw ? JSON.parse(raw) : {};
-                return parsed && typeof parsed === 'object' ? parsed : {};
-            } catch {
-                return {};
+        function openQuickView(card) {
+            if (!quickViewModal || !card) return;
+            activeQvKey = card.key;
+            const cond = (card.condition || 'NM').toUpperCase();
+            const guideMap = {
+                NM: 'Near Mint (NM): Minimal to no wear, clean edges and surface.',
+                LP: 'Lightly Played (LP): Minor edge wear or faint scuffing, tournament legal.',
+                MP: 'Moderately Played (MP): Noticeable wear or whitening, no structural damage.',
+                HP: 'Heavily Played (HP): Heavy wear or creasing, still sleeve-playable.'
+            };
+            document.getElementById('qvTitle').textContent = card.name;
+            document.getElementById('qvMeta').textContent = `${card.set_name || card.set_code} • #${card.collector_number || '—'}`;
+            const imgEl = document.getElementById('qvImg');
+            imgEl.src = card.image_url || PLACEHOLDER_IMG;
+            imgEl.alt = card.name;
+            document.getElementById('qvPrice').textContent = `$${getPrice(card).toFixed(2)}`;
+            document.getElementById('qvStock').textContent = card.quantity === 1 ? 'Only 1 left' : `${card.quantity} in stock`;
+            document.getElementById('qvCondition').textContent = cond;
+            document.getElementById('qvFinish').textContent = card.finish || 'nonfoil';
+            document.getElementById('qvSeller').textContent = SELLER_ID;
+            document.getElementById('qvConditionGuide').innerHTML = `<strong>Condition Guide:</strong> ${escapeHtml(guideMap[cond] || guideMap.NM)}`;
+            quickViewModal.classList.remove('hidden');
+            quickViewModal.classList.add('flex');
+        }
+
+        function closeQuickView() {
+            if (!quickViewModal) return;
+            quickViewModal.classList.add('hidden');
+            quickViewModal.classList.remove('flex');
+            activeQvKey = null;
+        }
+
+        function addCardToCart(key, openDrawer = true) {
+            const card = listings.find(c => c.key === key);
+            if (!card) return;
+            if (!cart[key]) {
+                cart[key] = { ...card, price: getPrice(card), qty: 1 };
+            } else if (cart[key].qty < card.quantity) {
+                cart[key].qty += 1;
+            } else {
+                showStoreToast(`Max stock reached for ${card.name}.`);
+                return;
             }
+            saveCartToStorage();
+            renderCart();
+            showStoreToast(`Added ${card.name} to cart!`, 'success');
+            if (openDrawer) cartDrawer.classList.remove('hidden');
+        }
         }
 
         function saveCartToStorage() {
@@ -427,7 +536,7 @@
 
                 return `
                     <article class="store-card bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-                        <div class="relative bg-slate-950 p-2.5">
+                        <div class="relative bg-slate-950 p-2.5 cursor-pointer" data-quickview="${escapeHtml(card.key)}">
                             <img
                                 src="${escapeHtml(card.image_url || PLACEHOLDER_IMG)}"
                                 alt="${escapeHtml(card.name)}"
@@ -441,7 +550,7 @@
                         </div>
                         <div class="p-3.5 flex flex-col gap-2 flex-1">
                             <div>
-                                <h3 class="font-bold text-sm text-white truncate" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
+                                <h3 data-quickview="${escapeHtml(card.key)}" class="font-bold text-sm text-white truncate cursor-pointer hover:text-amber-300 transition" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3>
                                 <p class="text-[11px] text-slate-400 truncate">${escapeHtml(card.set_name || card.set_code)} • ${escapeHtml(cond)} • #${escapeHtml(card.collector_number)}</p>
                                 <p class="text-[11px] text-slate-500">Seller: ${escapeHtml(SELLER_ID)}</p>
                             </div>
@@ -512,7 +621,18 @@
         // Events
         mobileFilterBtn.addEventListener('click', () => filterSidebar.classList.toggle('hidden'));
         filterSidebar.addEventListener('change', renderStore);
-        searchInput.addEventListener('input', renderStore);
+        searchInput.addEventListener('input', () => {
+            if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', !searchInput.value.trim());
+            renderStore();
+        });
+        if (clearSearchBtn) {
+            clearSearchBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                clearSearchBtn.classList.add('hidden');
+                searchInput.focus();
+                renderStore();
+            });
+        }
         sortSelect.addEventListener('change', renderStore);
         priceRangeInput.addEventListener('input', () => {
             const v = Number(priceRangeInput.value);
@@ -546,36 +666,43 @@
 
         storeGrid.addEventListener('click', (e) => {
             const btn = e.target.closest('button[data-add]');
-            if (!btn) return;
-            const key = btn.getAttribute('data-add');
-            const card = listings.find(c => c.key === key);
-            if (!card) return;
-            if (!cart[key]) {
-                cart[key] = { ...card, price: getPrice(card), qty: 1 };
-            } else if (cart[key].qty < card.quantity) {
-                cart[key].qty += 1;
+            if (btn) {
+                addCardToCart(btn.getAttribute('data-add'), true);
+                return;
             }
-            saveCartToStorage();
-            renderCart();
-            cartDrawer.classList.remove('hidden');
+            const qvTrigger = e.target.closest('[data-quickview]');
+            if (qvTrigger) {
+                const card = listings.find(c => c.key === qvTrigger.getAttribute('data-quickview'));
+                if (card) openQuickView(card);
+            }
         });
 
-        cartItems.addEventListener('click', (e) => {
-            const incBtn = e.target.closest('button[data-inc]');
-            const decBtn = e.target.closest('button[data-dec]');
-            if (incBtn) {
-                const key = incBtn.getAttribute('data-inc');
-                if (cart[key] && cart[key].qty < cart[key].quantity) cart[key].qty += 1;
-                saveCartToStorage();
-                renderCart();
-            } else if (decBtn) {
-                const key = decBtn.getAttribute('data-dec');
-                if (cart[key]) {
-                    cart[key].qty -= 1;
-                    if (cart[key].qty <= 0) delete cart[key];
+        if (closeQvBtn) closeQvBtn.addEventListener('click', closeQuickView);
+        if (quickViewModal) {
+            quickViewModal.addEventListener('click', (e) => {
+                if (e.target === quickViewModal) closeQuickView();
+            });
+        }
+        if (qvAddToCartBtn) {
+            qvAddToCartBtn.addEventListener('click', () => {
+                if (activeQvKey) {
+                    addCardToCart(activeQvKey, false);
+                    closeQuickView();
                 }
-                saveCartToStorage();
-                renderCart();
+            });
+        }
+
+        // v1.7.0: Keyboard shortcuts ('/' focuses search, 'Esc' closes modal/drawer)
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) || '';
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+            if (e.key === '/' && !isTyping) {
+                e.preventDefault();
+                searchInput.focus();
+            } else if (e.key === 'Escape') {
+                if (quickViewModal && !quickViewModal.classList.contains('hidden')) closeQuickView();
+                if (cartDrawer && !cartDrawer.classList.contains('hidden')) cartDrawer.classList.add('hidden');
+                if (isTyping) e.target.blur();
             }
         });
 
