@@ -484,10 +484,10 @@
                     <div class="flex items-center justify-between text-xs text-slate-400 px-1">
                         <span id="setsStatusText">Loading sets...</span>
                         <div class="flex items-center gap-2">
-                            <button id="setsPrevBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white">← Prev</button>
-                            <span id="setsPageLabel">Page 1 / 1</span>
-                            <button id="setsNextBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white">Next →</button>
-                        </div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                        MTG Vault Prototype
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.8.9</span>
+                    </h1>
                     </div>
                     <div id="setsTableWrap" class="hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
                         <table class="w-full text-left text-sm">
@@ -1514,39 +1514,39 @@
         const refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
         const setSearchInput = document.getElementById('setSearchInput');
         const setTypeFilter = document.getElementById('setTypeFilter');
-        const setSortSelect = document.getElementById('setSortSelect');
-        const setPageSize = document.getElementById('setPageSize');
-        const setsStatusText = document.getElementById('setsStatusText');
-        const setsPrevBtn = document.getElementById('setsPrevBtn');
-        const setsNextBtn = document.getElementById('setsNextBtn');
-        const setsPageLabel = document.getElementById('setsPageLabel');
-        const setsTableWrap = document.getElementById('setsTableWrap');
-        const setsTableBody = document.getElementById('setsTableBody');
-        const setsGrid = document.getElementById('setsGrid');
-
-        let allScryfallSets = [];
-        let setsLoaded = false;
-        let setsCurrentPage = 1;
-
-        // [LOCKED: BROWSE_SETS_LOADER]
-        async function loadScryfallSets() {
-            if (setsLoaded) {
-                renderSetsView();
-                return;
-            }
-            if (setsStatusText) setsStatusText.textContent = 'Loading sets from Scryfall...';
-            try {
-                const res = await fetch('https://api.scryfall.com/sets');
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.details || 'Could not load sets.');
-                allScryfallSets = Array.isArray(data.data) ? data.data : [];
-                setsLoaded = true;
-                renderSetsView();
-            } catch (err) {
-                if (setsStatusText) setsStatusText.textContent = `Error loading sets: ${err.message}`;
-            }
+        // v2.8.9: Mobile Filter Drawer Toggle
+        const mobileVaultFilterBtn = document.getElementById('mobileVaultFilterBtn');
+        const vaultSidebarEl = document.getElementById('vaultSidebar');
+        if (mobileVaultFilterBtn && vaultSidebarEl) {
+            mobileVaultFilterBtn.addEventListener('click', () => {
+                vaultSidebarEl.classList.toggle('hidden');
+            });
         }
-        // [LOCKED: BROWSE_SETS_LOADER_END]
+
+        // v2.8.9: Main View Switcher (Cards / Browse Sets / Orders / Analytics)
+        function setMainView(view) {
+            const activeMain = 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
+            const idleMain = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
+            const activeSide = 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+            const idleSide = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+
+            if (viewCardsTab) viewCardsTab.className = view === 'cards' ? activeMain : idleMain;
+            if (viewSetsTab) viewSetsTab.className = view === 'sets' ? activeMain : idleMain;
+            if (viewOrdersTab) viewOrdersTab.className = view === 'orders' ? activeMain : idleMain;
+            if (viewAnalyticsTab) viewAnalyticsTab.className = view === 'analytics' ? activeMain : idleMain;
+
+            if (sidebarViewCards) sidebarViewCards.className = view === 'cards' ? activeSide : idleSide;
+            if (sidebarViewSets) sidebarViewSets.className = view === 'sets' ? activeSide : idleSide;
+
+            if (cardsViewContainer) cardsViewContainer.classList.toggle('hidden', view !== 'cards');
+            if (setsViewContainer) setsViewContainer.classList.toggle('hidden', view !== 'sets');
+            if (ordersViewContainer) ordersViewContainer.classList.toggle('hidden', view !== 'orders');
+            if (analyticsViewContainer) analyticsViewContainer.classList.toggle('hidden', view !== 'analytics');
+
+            if (view === 'sets' && typeof loadScryfallSets === 'function') loadScryfallSets();
+            if (view === 'orders' && typeof loadSellerOrders === 'function') loadSellerOrders();
+            if (view === 'analytics' && typeof renderAnalyticsView === 'function') renderAnalyticsView();
+        }
 
         if (viewCardsTab) viewCardsTab.addEventListener('click', () => setMainView('cards'));
         if (viewSetsTab) viewSetsTab.addEventListener('click', () => setMainView('sets'));
@@ -1935,11 +1935,11 @@
                     if (!priceText) return;
                     const val = parseFloat(priceText[1]);
                     if (hideBulkToggle.checked && val < 1.0) {
-                        el.classList.add('hidden');
-                    } else {
-                        el.classList.remove('hidden');
-                    }
-                });
+        // v2.8.9: Hide Bulk (<$1.00) Toggle routed cleanly through applyVaultFilters()
+        const hideBulkToggle = document.getElementById('hideBulkToggle');
+        if (hideBulkToggle) {
+            hideBulkToggle.addEventListener('change', () => {
+                if (typeof applyVaultFilters === 'function') applyVaultFilters();
                 showToast(hideBulkToggle.checked ? 'Hiding bulk cards under $1.00' : 'Showing all cards', 'info');
             });
         }
@@ -2259,6 +2259,7 @@
                 if (conditionFilterSelect) conditionFilterSelect.value = 'all';
                 if (tierFilterSelect) tierFilterSelect.value = 'all';
                 if (sortSelect) sortSelect.value = 'recent';
+                if (hideBulkToggle) hideBulkToggle.checked = false;
                 activeVaultColors.clear();
                 if (vaultColorChips) {
                     vaultColorChips.querySelectorAll('button[data-color]').forEach(btn => {
