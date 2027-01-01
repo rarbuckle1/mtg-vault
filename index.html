@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.2.3</title>
+    <title>MTG Vault Prototype v3.2.4</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.3</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.4</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.3</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.4</span>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -212,16 +212,27 @@
                                 <option value="set_asc">Set Code: A → Z</option>
                             </select>
                         </div>
-                        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
-                            <input id="listedOnlyCb" type="checkbox" class="accent-amber-500 rounded" />
-                            <span>Listed for Sale Only</span>
-                        </label>
+                        <div class="space-y-2 pt-1">
+                            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                <input id="listedOnlyCb" type="checkbox" class="accent-amber-500 rounded" />
+                                <span>Listed for Sale Only</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                <input id="hideBulkCb" type="checkbox" class="accent-amber-500 rounded" />
+                                <span>Hide Bulk (&lt; $1.00)</span>
+                            </label>
+                        </div>
                     </aside>
 
                     <!-- Cards Grid / Table Area -->
                     <div class="flex-1 min-w-0 space-y-4">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <p id="collectionStatusText" class="text-xs text-slate-400">Loading collection...</p>
+                            <div id="paginationControls" class="hidden flex items-center gap-2 text-xs">
+                                <button id="prevPageBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold transition">← Prev</button>
+                                <span id="pageIndicator" class="text-slate-400 font-medium">Page 1 / 1</span>
+                                <button id="nextPageBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold transition">Next →</button>
+                            </div>
                         </div>
 
                         <div id="collectionGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
@@ -315,7 +326,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <span class="text-slate-400">v3.2.3</span> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <span class="text-slate-400">v3.2.4</span> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -358,10 +369,12 @@
 
     <script>
         const PLACEHOLDER_IMG = 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
+        const PAGE_SIZE = 60;
         let authToken = localStorage.getItem('mtg_vault_token') || '';
         let activeSeller = localStorage.getItem('mtg_vault_seller') || 'default';
         let collection = [];
         let filteredCollection = [];
+        let currentPage = 1;
         let currentLayout = localStorage.getItem('mtg_vault_layout') || 'grid';
         let activeView = 'cards';
         let scryfallSetsMeta = null;
@@ -392,6 +405,38 @@
                 el.style.opacity = '0';
                 setTimeout(() => el.remove(), 300);
             }, 2600);
+        }
+
+        function showUndoDeleteToast(cardSnapshot) {
+            const container = document.getElementById('toastContainer');
+            if (!container || !cardSnapshot) return;
+            const el = document.createElement('div');
+            el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur bg-slate-900/95 border-amber-500/40 text-slate-100 flex items-center gap-3';
+            el.innerHTML = `<span>Removed <strong>${escapeHtml(cardSnapshot.name)}</strong></span><button type="button" class="text-amber-400 hover:underline font-bold">Undo</button>`;
+            const btn = el.querySelector('button');
+            let undone = false;
+            btn?.addEventListener('click', async () => {
+                if (undone) return;
+                undone = true;
+                el.remove();
+                try {
+                    const res = await fetch('/api/cards', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                        body: JSON.stringify(cardSnapshot)
+                    });
+                    if (!res.ok) throw new Error('Restore failed');
+                    showToast(`Restored ${cardSnapshot.name}!`, 'success');
+                    loadCollection();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            });
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 5000);
         }
 
         // [LOCKED: CORE_AUTH_START]
@@ -485,16 +530,18 @@
             if (sets.includes(prev)) sel.value = prev;
         }
 
-        function applyVaultFilters() {
+        function applyVaultFilters(resetPage = true) {
             const q = (document.getElementById('vaultSearchInput')?.value || '').trim().toLowerCase();
             const setF = (document.getElementById('setFilterSelect')?.value || 'all').toUpperCase();
             const listedOnly = Boolean(document.getElementById('listedOnlyCb')?.checked);
+            const hideBulk = Boolean(document.getElementById('hideBulkCb')?.checked);
             const sort = document.getElementById('vaultSortSelect')?.value || 'value_desc';
 
             filteredCollection = collection.filter(c => {
                 if (q && !`${c.name} ${c.set_code} ${c.notes || ''}`.toLowerCase().includes(q)) return false;
                 if (setF !== 'ALL' && (c.set_code || '').toUpperCase() !== setF) return false;
                 if (listedOnly && !c.for_sale) return false;
+                if (hideBulk && (Number(c.price_usd) || 0) < 1) return false;
                 return true;
             });
 
@@ -503,6 +550,7 @@
             else if (sort === 'name_asc') filteredCollection.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
             else if (sort === 'set_asc') filteredCollection.sort((a, b) => (a.set_code || '').localeCompare(b.set_code || ''));
 
+            if (resetPage) currentPage = 1;
             renderCollection(filteredCollection);
         }
 
@@ -510,22 +558,44 @@
             const status = document.getElementById('collectionStatusText');
             const grid = document.getElementById('collectionGrid');
             const tbody = document.getElementById('collectionTableBody');
-            if (status) status.textContent = `Showing ${cards.length} of ${collection.length} unique card(s)`;
+            const pager = document.getElementById('paginationControls');
+            const pageInd = document.getElementById('pageIndicator');
+            const prevBtn = document.getElementById('prevPageBtn');
+            const nextBtn = document.getElementById('nextPageBtn');
+
+            const totalPages = Math.max(1, Math.ceil(cards.length / PAGE_SIZE));
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * PAGE_SIZE;
+            const pageCards = cards.slice(start, start + PAGE_SIZE);
+
+            if (status) {
+                status.textContent = cards.length
+                    ? `Showing ${start + 1}–${start + pageCards.length} of ${cards.length} matching (${collection.length} total unique)`
+                    : `Showing 0 of ${collection.length} unique card(s)`;
+            }
+
+            if (pager && pageInd && prevBtn && nextBtn) {
+                pager.classList.toggle('hidden', cards.length <= PAGE_SIZE);
+                pageInd.textContent = `Page ${currentPage} / ${totalPages}`;
+                prevBtn.disabled = currentPage <= 1;
+                nextBtn.disabled = currentPage >= totalPages;
+            }
 
             if (!cards.length) {
-                if (grid) grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-500 text-sm">No cards found. Try searching Scryfall above to add cards!</div>';
+                if (grid) grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-500 text-sm">No cards found. Try searching Scryfall above or clearing filters!</div>';
                 if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">No cards found.</td></tr>';
                 return;
             }
 
-            if (grid) {
-                grid.innerHTML = cards.map(c => {
+            // Render ONLY the active layout for fast performance with 18k+ cards
+            if (currentLayout === 'grid' && grid) {
+                grid.innerHTML = pageCards.map(c => {
                     const price = Number(c.price_usd) || 0;
                     const salePrice = (c.sale_price !== null && c.sale_price !== undefined) ? Number(c.sale_price) : price;
                     return `
                         <article class="card-hover bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col h-full">
                             <button type="button" data-open-modal="${escapeHtml(c.key)}" class="bg-slate-950 p-2 block w-full aspect-[5/7] overflow-hidden">
-                                <img src="${escapeHtml(c.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(c.name)}" class="w-full h-full object-contain rounded-xl" />
+                                <img loading="lazy" decoding="async" src="${escapeHtml(c.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(c.name)}" class="w-full h-full object-contain rounded-xl" />
                             </button>
                             <div class="p-3 space-y-1.5 flex-1 flex flex-col">
                                 <p class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</p>
@@ -538,10 +608,9 @@
                         </article>
                     `;
                 }).join('');
-            }
-
-            if (tbody) {
-                tbody.innerHTML = cards.map(c => {
+                if (tbody) tbody.innerHTML = '';
+            } else if (tbody) {
+                tbody.innerHTML = pageCards.map(c => {
                     const price = Number(c.price_usd) || 0;
                     const saleVal = (c.sale_price !== null && c.sale_price !== undefined) ? Number(c.sale_price).toFixed(2) : '';
                     return `
@@ -564,6 +633,7 @@
                         </tr>
                     `;
                 }).join('');
+                if (grid) grid.innerHTML = '';
             }
         }
 
@@ -575,7 +645,7 @@
                 collection = Array.isArray(data) ? data : [];
                 updateVaultStats();
                 populateSetFilter();
-                applyVaultFilters();
+                applyVaultFilters(false);
                 if (activeView === 'sets') renderSetsView();
                 if (activeView === 'analytics') renderAnalyticsView();
             } catch (err) {
@@ -669,14 +739,14 @@
 
             if (status) status.textContent = `Showing ${setsList.length} set(s) sorted newest → earliest`;
 
-            if (grid) {
+            if (currentLayout === 'grid' && grid) {
                 grid.innerHTML = setsList.map(s => `
                     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col h-full items-center text-center gap-2.5">
                         <div>
                             <h3 class="text-sm font-bold text-sky-400 leading-tight">${escapeHtml(s.name)} (${escapeHtml(s.code)})</h3>
                             <p class="text-[11px] text-slate-400 mt-0.5 capitalize">${escapeHtml(s.set_type)} • ${escapeHtml(s.released_at)}</p>
                         </div>
-                        ${s.icon_svg_uri ? `<img src="${escapeHtml(s.icon_svg_uri)}" alt="${escapeHtml(s.code)}" class="w-12 h-12 invert opacity-90 my-1" />` : ''}
+                        ${s.icon_svg_uri ? `<img loading="lazy" src="${escapeHtml(s.icon_svg_uri)}" alt="${escapeHtml(s.code)}" class="w-12 h-12 invert opacity-90 my-1" />` : ''}
                         <div class="text-xs text-slate-200 font-semibold">${s.unique}/${s.totalInSet} <span class="text-slate-400 font-normal">(${s.total} total)</span></div>
                         <div class="w-full h-4 bg-slate-800 rounded-full overflow-hidden relative">
                             <div class="h-full ${s.pct >= 100 ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-sky-500'}" style="width:${s.pct}%"></div>
@@ -686,14 +756,13 @@
                         <button type="button" data-filter-set="${escapeHtml(s.code)}" class="w-full mt-auto py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">View set</button>
                     </div>
                 `).join('');
-            }
-
-            if (tbody) {
+                if (tbody) tbody.innerHTML = '';
+            } else if (tbody) {
                 tbody.innerHTML = setsList.map(s => `
                     <tr class="hover:bg-slate-800/40 transition">
                         <td class="px-4 py-2.5 whitespace-nowrap">
                             <button type="button" data-filter-set="${escapeHtml(s.code)}" class="flex items-center gap-2.5 text-left font-semibold text-white hover:text-amber-400">
-                                ${s.icon_svg_uri ? `<img src="${escapeHtml(s.icon_svg_uri)}" alt="" class="w-5 h-5 invert opacity-90 shrink-0" />` : ''}
+                                ${s.icon_svg_uri ? `<img loading="lazy" src="${escapeHtml(s.icon_svg_uri)}" alt="" class="w-5 h-5 invert opacity-90 shrink-0" />` : ''}
                                 <span>${escapeHtml(s.name)} <span class="text-slate-400">(${escapeHtml(s.code)})</span></span>
                             </button>
                         </td>
@@ -709,6 +778,7 @@
                         <td class="px-4 py-2.5 text-slate-400 capitalize whitespace-nowrap">${escapeHtml(s.set_type)}</td>
                     </tr>
                 `).join('');
+                if (grid) grid.innerHTML = '';
             }
         }
 
@@ -833,7 +903,7 @@
                     const price = c.prices?.usd || '0.00';
                     return `
                         <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex flex-col gap-2">
-                            <img src="${escapeHtml(img)}" alt="${escapeHtml(c.name)}" class="w-full h-44 object-contain rounded-lg" />
+                            <img loading="lazy" src="${escapeHtml(img)}" alt="${escapeHtml(c.name)}" class="w-full h-44 object-contain rounded-lg" />
                             <div class="min-w-0">
                                 <p class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</p>
                                 <p class="text-[10px] text-slate-400 uppercase">${escapeHtml(c.set)} • $${escapeHtml(price)}</p>
@@ -921,21 +991,30 @@
             applyVaultFilters();
         });
 
-        // Filter & Layout Listeners
-        document.getElementById('vaultSearchInput')?.addEventListener('input', applyVaultFilters);
-        document.getElementById('setFilterSelect')?.addEventListener('change', applyVaultFilters);
-        document.getElementById('vaultSortSelect')?.addEventListener('change', applyVaultFilters);
-        document.getElementById('listedOnlyCb')?.addEventListener('change', applyVaultFilters);
+        // Filter, Pagination & Layout Listeners
+        document.getElementById('vaultSearchInput')?.addEventListener('input', () => applyVaultFilters(true));
+        document.getElementById('setFilterSelect')?.addEventListener('change', () => applyVaultFilters(true));
+        document.getElementById('vaultSortSelect')?.addEventListener('change', () => applyVaultFilters(true));
+        document.getElementById('listedOnlyCb')?.addEventListener('change', () => applyVaultFilters(true));
+        document.getElementById('hideBulkCb')?.addEventListener('change', () => applyVaultFilters(true));
         document.getElementById('resetVaultFiltersBtn')?.addEventListener('click', () => {
             document.getElementById('vaultSearchInput').value = '';
             document.getElementById('setFilterSelect').value = 'all';
             document.getElementById('listedOnlyCb').checked = false;
-            applyVaultFilters();
+            document.getElementById('hideBulkCb').checked = false;
+            applyVaultFilters(true);
+        });
+        document.getElementById('prevPageBtn')?.addEventListener('click', () => {
+            if (currentPage > 1) { currentPage -= 1; renderCollection(filteredCollection); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        });
+        document.getElementById('nextPageBtn')?.addEventListener('click', () => {
+            const totalPages = Math.max(1, Math.ceil(filteredCollection.length / PAGE_SIZE));
+            if (currentPage < totalPages) { currentPage += 1; renderCollection(filteredCollection); window.scrollTo({ top: 0, behavior: 'smooth' }); }
         });
         document.getElementById('gridLayoutBtn')?.addEventListener('click', () => setLayout('grid'));
         document.getElementById('tableLayoutBtn')?.addEventListener('click', () => setLayout('table'));
 
-        // Card Detail Modal (v3.2.2: Open, Close, Backdrop, Esc, Save, Delete)
+        // Card Detail Modal (Open, Close, Backdrop, Esc, Save, Delete + Undo)
         function closeCardModal() {
             const modal = document.getElementById('cardDetailModal');
             if (!modal) return;
@@ -993,14 +1072,15 @@
 
         document.getElementById('modalDeleteBtn')?.addEventListener('click', async () => {
             if (!activeModalKey) return;
+            const snapshot = collection.find(c => c.key === activeModalKey);
             try {
                 const res = await fetch(`/api/cards?key=${encodeURIComponent(activeModalKey)}`, {
                     method: 'DELETE',
                     headers: { Authorization: `Bearer ${authToken}` }
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                showToast('Card removed from vault.', 'info');
                 closeCardModal();
+                showUndoDeleteToast(snapshot);
                 loadCollection();
             } catch (err) {
                 showToast(`Delete failed: ${err.message}`, 'error');
@@ -1019,7 +1099,7 @@
             }
         });
 
-        // v3.2.1: One-Click CSV Export of Vault Collection
+        // One-Click CSV Export of Vault Collection
         const exportCsvBtn = document.getElementById('exportCsvBtn');
         if (exportCsvBtn) {
             exportCsvBtn.addEventListener('click', () => {
