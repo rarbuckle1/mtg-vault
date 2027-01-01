@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.7</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.8</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -1249,6 +1249,10 @@
         const vaultSidebarEl = document.getElementById('vaultSidebar');
         if (mobileVaultFilterBtn && vaultSidebarEl) {
             mobileVaultFilterBtn.addEventListener('click', () => {
+                vaultSidebarEl.classList.toggle('hidden');
+            });
+        }
+
         // v1.9.0 / v3.0.7: Load Seller Order History from D1 (with Tracking & Shipped toggle)
         async function loadSellerOrders() {
             const token = localStorage.getItem('mtg_vault_token');
