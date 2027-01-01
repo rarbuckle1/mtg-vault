@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.5</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.6</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -654,6 +654,7 @@
         }
         // [LOCKED: CORE_AUTH_END]
 
+        // [LOCKED: CORE_COLLECTION_START]
         // v2.8.6: Top-level collection state & renderer (accessible everywhere)
         window.collectionCards = [];
         const collectionGridEl = document.getElementById('collectionGrid');
@@ -840,6 +841,15 @@
         const collectionTableBodyEl = document.getElementById('collectionTableBody');
         if (collectionTableBodyEl) {
             collectionTableBodyEl.addEventListener('click', (e) => {
+                const trigger = e.target.closest('[data-open-detail]');
+                if (!trigger) return;
+                const card = (window.collectionCards || []).find(c => c.key === trigger.getAttribute('data-open-detail'));
+                if (card && typeof openCardDetailModal === 'function') openCardDetailModal(card);
+            });
+        }
+        // v2.9.6: Wire Grid View card click to open Quick-Detail / Edit Modal
+        if (collectionGridEl) {
+            collectionGridEl.addEventListener('click', (e) => {
                 const trigger = e.target.closest('[data-open-detail]');
                 if (!trigger) return;
                 const card = (window.collectionCards || []).find(c => c.key === trigger.getAttribute('data-open-detail'));
@@ -1390,7 +1400,6 @@
         const bulkListBtn = document.getElementById('bulkListBtn');
         const bulkUnlistBtn = document.getElementById('bulkUnlistBtn');
         const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
-        const collectionTableBody = document.getElementById('collectionTableBody');
 
         function getSelectedBulkKeys() {
             return [...document.querySelectorAll('input[data-bulk-key]:checked')].map(cb => cb.getAttribute('data-bulk-key'));
@@ -1411,8 +1420,8 @@
             });
         }
 
-        if (collectionTableBody) {
-            collectionTableBody.addEventListener('change', async (e) => {
+        if (collectionTableBodyEl) {
+            collectionTableBodyEl.addEventListener('change', async (e) => {
                 if (e.target.matches('input[data-bulk-key]')) {
                     updateBulkBar();
                     return;
