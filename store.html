@@ -29,7 +29,7 @@
                 <div>
                     <h1 class="text-base font-bold tracking-tight text-white leading-tight flex items-center gap-2">
                         MTG Vault Store
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.8.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.8.1</span>
                     </h1>
                     <p id="headerSellerSub" class="text-[11px] text-slate-400">Store &gt; default's Vault</p>
                 </div>
@@ -231,7 +231,7 @@
 
     <!-- Footer -->
     <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        MTG Vault Store <span class="text-slate-400">v1.8.0</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
+        MTG Vault Store <span class="text-slate-400">v1.8.1</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
     </footer>
 
     <!-- Slide-Over Shopping Cart Drawer -->
@@ -641,43 +641,42 @@
             renderCart();
             showStoreToast(`Added ${card.name} to cart!`, 'success');
             if (openDrawer) openCart();
-        }
+        function syncCartWithInventory() {
+            if (!cart.length) return;
+            let removedCount = 0;
+            let adjustedCount = 0;
+            const nextCart = [];
 
-        function openCart() {
-            if (cartDrawer) cartDrawer.classList.remove('hidden');
-        }
-        function closeCart() {
-            if (cartDrawer) cartDrawer.classList.add('hidden');
-        }
+            for (const item of cart) {
+                const live = listings.find(c => c.key === item.key);
+                const maxStock = live ? (Number(live.quantity) || 0) : 0;
+                if (!live || maxStock <= 0) {
+                    removedCount += 1;
+                    continue;
+                }
+                const livePrice = getPrice(live);
+                const clampedQty = Math.min(item.qty, maxStock);
+                if (clampedQty !== item.qty || livePrice !== item.price) {
+                    adjustedCount += 1;
+                }
+                nextCart.push({
+                    ...item,
+                    price: livePrice,
+                    maxStock,
+                    qty: clampedQty
+                });
+            }
 
-        function openQuickView(card) {
-            if (!quickViewModal || !card) return;
-            activeQvKey = card.key;
-            recordRecentlyViewed(card.key);
-            const cond = (card.condition || 'NM').toUpperCase();
-            const guideMap = {
-                NM: 'Near Mint — pack-fresh or minimal edge wear, no creases.',
-                LP: 'Lightly Played — minor edge or surface wear from light play.',
-                MP: 'Moderately Played — visible whitening, light scratching, or gentle creases.',
-                HP: 'Heavily Played — significant play wear, heavy whitening, or creases.'
-            };
-            document.getElementById('qvTitle').textContent = card.name;
-            document.getElementById('qvSubtitle').textContent = `${card.set_name || card.set_code} • #${card.collector_number || '—'}`;
-            document.getElementById('qvImg').src = card.image_url || PLACEHOLDER_IMG;
-            document.getElementById('qvPrice').textContent = `$${getPrice(card).toFixed(2)}`;
-            document.getElementById('qvStock').textContent = `${card.quantity || 1} in stock`;
-            document.getElementById('qvFinish').textContent = card.finish || 'nonfoil';
-            document.getElementById('qvCondition').textContent = cond;
-            document.getElementById('qvConditionGuide').textContent = guideMap[cond] || guideMap.NM;
-            quickViewModal.classList.remove('hidden');
-            quickViewModal.classList.add('flex');
-        }
-
-        function closeQuickView() {
-            if (!quickViewModal) return;
-            quickViewModal.classList.add('hidden');
-            quickViewModal.classList.remove('flex');
-            activeQvKey = null;
+            if (removedCount > 0 || adjustedCount > 0) {
+                cart = nextCart;
+                saveCart();
+                renderCart();
+                if (removedCount > 0) {
+                    showStoreToast(`Removed ${removedCount} sold-out item(s) from your cart.`, 'info');
+                } else if (adjustedCount > 0) {
+                    showStoreToast('Updated your cart to match live stock & pricing.', 'info');
+                }
+            }
         }
 
         async function loadStore() {
@@ -685,6 +684,7 @@
                 const res = await fetch(`/api/store?seller=${encodeURIComponent(SELLER_ID)}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 listings = await res.json();
+                syncCartWithInventory();
                 buildSidebarCounts();
                 renderStore();
                 renderRecentlyViewed();
