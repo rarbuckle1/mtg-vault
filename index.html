@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.1</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.2</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -587,6 +587,7 @@
     </div>
 
     <script>
+        // [LOCKED: CORE_AUTH_START]
         // v2.4.1: Dedicated Landing / Auth Gate Handler
         const landingGate = document.getElementById('landingGate');
         const vaultApp = document.getElementById('vaultApp');
@@ -677,6 +678,7 @@
                 }
             });
         }
+        // [LOCKED: CORE_AUTH_END]
 
         // v2.8.6: Top-level collection state & renderer (accessible everywhere)
         window.collectionCards = [];
@@ -2103,8 +2105,9 @@
         const activeVaultColors = new Set();
 
         function populateSavedSetsDropdown(cards) {
-            if (!setFilterSelect) return;
-            const currentVal = setFilterSelect.value || 'all';
+            const setFilterSelectEl = document.getElementById('setFilterSelect');
+            if (!setFilterSelectEl) return;
+            const currentVal = setFilterSelectEl.value || 'all';
             const counts = {};
             for (const c of cards) {
                 const code = (c.set_code || '').toUpperCase();
@@ -2112,20 +2115,20 @@
                 counts[code] = (counts[code] || 0) + 1;
             }
             const sorted = Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
-            setFilterSelect.innerHTML = `<option value="all">All Sets (${cards.length})</option>` +
+            setFilterSelectEl.innerHTML = `<option value="all">All Sets (${cards.length})</option>` +
                 sorted.map(([code, cnt]) => `<option value="${escapeHtml(code)}">${escapeHtml(code)} (${cnt})</option>`).join('');
-            setFilterSelect.value = sorted.some(([code]) => code === currentVal) ? currentVal : 'all';
+            setFilterSelectEl.value = sorted.some(([code]) => code === currentVal) ? currentVal : 'all';
         }
 
         function applyVaultFilters() {
             const list = [...(window.collectionCards || [])];
-            const q = (filterInput?.value || '').trim().toLowerCase();
-            const setTxt = (setCodeInput?.value || '').trim().toUpperCase();
-            const setSel = setFilterSelect?.value || 'all';
-            const finishSel = finishFilterSelect?.value || 'all';
-            const condSel = conditionFilterSelect?.value || 'all';
-            const tierSel = tierFilterSelect?.value || 'all';
-            const sortVal = sortSelect?.value || 'recent';
+            const q = (document.getElementById('filterInput')?.value || '').trim().toLowerCase();
+            const setTxt = (document.getElementById('setCodeInput')?.value || '').trim().toUpperCase();
+            const setSel = document.getElementById('setFilterSelect')?.value || 'all';
+            const finishSel = document.getElementById('finishFilterSelect')?.value || 'all';
+            const condSel = document.getElementById('conditionFilterSelect')?.value || 'all';
+            const tierSel = document.getElementById('tierFilterSelect')?.value || 'all';
+            const sortVal = document.getElementById('sortSelect')?.value || 'recent';
             const hideBulk = !!document.getElementById('hideBulkToggle')?.checked;
 
             let filtered = list.filter(c => {
