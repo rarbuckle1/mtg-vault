@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.8</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.9</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -661,9 +661,161 @@
         // [LOCKED: CORE_AUTH_END]
 
         // [LOCKED: CORE_COLLECTION_START]
-        // v2.8.6: Top-level collection state & renderer (accessible everywhere)
+        // v2.8.6 / v2.9.9: Top-level collection state & renderer (accessible everywhere)
         window.collectionCards = [];
         const collectionGridEl = document.getElementById('collectionGrid');
+        const collectionTableWrapEl = document.getElementById('collectionTableWrap');
+        const collectionTableBodyEl = document.getElementById('collectionTableBody');
+        const emptyStateEl = document.getElementById('emptyState');
+        const layoutGridBtn = document.getElementById('layoutGridBtn');
+        const layoutTableBtn = document.getElementById('layoutTableBtn');
+        const collectionPaginationBar = document.getElementById('collectionPaginationBar');
+        const collectionPageStatus = document.getElementById('collectionPageStatus');
+        const collectionPageSize = document.getElementById('collectionPageSize');
+        const collectionPrevBtn = document.getElementById('collectionPrevBtn');
+        const collectionNextBtn = document.getElementById('collectionNextBtn');
+        const collectionPageLabel = document.getElementById('collectionPageLabel');
+        let currentLayout = 'grid';
+        let collectionCurrentPage = 1;
+        let lastFilteredCards = [];
+
+        function renderCollection(cards) {
+            lastFilteredCards = Array.isArray(cards) ? cards : [];
+            const pageSize = parseInt(collectionPageSize?.value || '50', 10) || 50;
+            const total = lastFilteredCards.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (collectionCurrentPage > totalPages) collectionCurrentPage = totalPages;
+            if (collectionCurrentPage < 1) collectionCurrentPage = 1;
+
+            const startIdx = (collectionCurrentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, total);
+            const pageCards = lastFilteredCards.slice(startIdx, endIdx);
+
+            if (emptyStateEl) emptyStateEl.classList.toggle('hidden', total > 0);
+            if (collectionPaginationBar) collectionPaginationBar.classList.toggle('hidden', total === 0);
+            if (collectionPageStatus) {
+                collectionPageStatus.textContent = total > 0 ? `Showing ${startIdx + 1}–${endIdx} of ${total}` : 'Showing 0–0 of 0';
+            }
+            if (collectionPageLabel) collectionPageLabel.textContent = `Page ${collectionCurrentPage} / ${totalPages}`;
+            if (collectionPrevBtn) collectionPrevBtn.disabled = collectionCurrentPage <= 1;
+            if (collectionNextBtn) collectionNextBtn.disabled = collectionCurrentPage >= totalPages;
+
+            if (currentLayout === 'grid') {
+                if (collectionGridEl) collectionGridEl.classList.remove('hidden');
+                if (collectionTableWrapEl) collectionTableWrapEl.classList.add('hidden');
+                if (collectionGridEl) {
+                    collectionGridEl.innerHTML = pageCards.map(c => {
+                        const market = Number(c.price_usd) || 0;
+                        const listed = !!c.for_sale;
+                        const finish = c.finish || 'nonfoil';
+                        return `
+                            <article data-open-detail="${escapeHtml(c.key)}" class="mtg-card cursor-pointer bg-slate-900 border border-slate-800 hover:border-amber-500/50 rounded-2xl overflow-hidden flex flex-col">
+                                <div class="relative bg-slate-950 p-2">
+                                    <img src="${escapeHtml(c.image_url || 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card')}" onerror="this.onerror=null;this.src='https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';" alt="${escapeHtml(c.name)}" class="w-full h-52 object-contain rounded-xl" />
+                                    <span class="absolute top-3 left-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/90 text-white border border-slate-700">×${Number(c.quantity) || 1}</span>
+                                    ${finish !== 'nonfoil' ? `<span class="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-indigo-600 text-white">${escapeHtml(finish)}</span>` : ''}
+                                </div>
+                                <div class="p-3 flex-1 flex flex-col gap-1">
+                                    <p class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</p>
+                                    <p class="text-[11px] text-slate-400 truncate">${escapeHtml((c.set_code || '').toUpperCase())} • ${escapeHtml(c.condition || 'NM')} • #${escapeHtml(c.collector_number || '—')}</p>
+                                    <div class="flex items-center justify-between pt-1 mt-auto">
+                                        <span class="text-sm font-bold text-emerald-400">$${market.toFixed(2)}</span>
+                                        ${listed ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Listed</span>' : ''}
+                                    </div>
+                                </div>
+                            </article>
+                        `;
+                    }).join('');
+                }
+            } else {
+                if (collectionGridEl) collectionGridEl.classList.add('hidden');
+                if (collectionTableWrapEl) collectionTableWrapEl.classList.remove('hidden');
+                if (collectionTableBodyEl) {
+                    collectionTableBodyEl.innerHTML = pageCards.map(c => {
+                        const market = Number(c.price_usd) || 0;
+                        const saleVal = c.sale_price !== null && c.sale_price !== undefined ? Number(c.sale_price).toFixed(2) : '';
+                        return `
+                            <tr class="hover:bg-slate-800/40 transition">
+                                <td class="px-3 py-2.5"><input type="checkbox" data-bulk-key="${escapeHtml(c.key)}" class="accent-amber-500 rounded cursor-pointer" /></td>
+                                <td class="px-4 py-2.5">
+                                    <button type="button" data-open-detail="${escapeHtml(c.key)}" class="text-xs font-semibold text-white hover:text-amber-400 text-left transition">${escapeHtml(c.name)}</button>
+                                </td>
+                                <td class="px-3 py-2.5 text-xs text-slate-300 uppercase">${escapeHtml(c.set_code || '')}</td>
+                                <td class="px-3 py-2.5 text-xs text-slate-400 capitalize">${escapeHtml(c.finish || 'nonfoil')} #${escapeHtml(c.collector_number || '—')}</td>
+                                <td class="px-3 py-2.5 text-center text-xs text-slate-300">${escapeHtml(c.condition || 'NM')}</td>
+                                <td class="px-3 py-2.5 text-right text-xs font-semibold text-emerald-400">$${market.toFixed(2)}</td>
+                                <td class="px-3 py-2.5 text-center text-xs text-white font-semibold">${Number(c.quantity) || 1}</td>
+                                <td class="px-4 py-2.5">
+                                    <div class="flex items-center gap-2">
+                                        <input type="number" step="0.01" min="0" data-sale-price-key="${escapeHtml(c.key)}" value="${saleVal}" placeholder="Mkt" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+                                        <label class="inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
+                                            <input type="checkbox" data-for-sale-key="${escapeHtml(c.key)}" ${c.for_sale ? 'checked' : ''} class="accent-amber-500 rounded" />
+                                            <span>Listed</span>
+                                        </label>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2.5 text-right">
+                                    <button type="button" data-open-detail="${escapeHtml(c.key)}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">Edit</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        if (layoutGridBtn) {
+            layoutGridBtn.addEventListener('click', () => {
+                currentLayout = 'grid';
+                layoutGridBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 text-white transition';
+                if (layoutTableBtn) layoutTableBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+                renderCollection(lastFilteredCards);
+            });
+        }
+        if (layoutTableBtn) {
+            layoutTableBtn.addEventListener('click', () => {
+                currentLayout = 'table';
+                layoutTableBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 text-white transition';
+                if (layoutGridBtn) layoutGridBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+                renderCollection(lastFilteredCards);
+            });
+        }
+        if (collectionPageSize) {
+            collectionPageSize.addEventListener('change', () => {
+                collectionCurrentPage = 1;
+                renderCollection(lastFilteredCards);
+            });
+        }
+        if (collectionPrevBtn) {
+            collectionPrevBtn.addEventListener('click', () => {
+                collectionCurrentPage = Math.max(1, collectionCurrentPage - 1);
+                renderCollection(lastFilteredCards);
+            });
+        }
+        if (collectionNextBtn) {
+            collectionNextBtn.addEventListener('click', () => {
+                collectionCurrentPage += 1;
+                renderCollection(lastFilteredCards);
+            });
+        }
+        if (collectionGridEl) {
+            collectionGridEl.addEventListener('click', (e) => {
+                const cardEl = e.target.closest('[data-open-detail]');
+                if (!cardEl) return;
+                const key = cardEl.getAttribute('data-open-detail');
+                const card = (window.collectionCards || []).find(c => c.key === key);
+                if (card && typeof openCardDetailModal === 'function') openCardDetailModal(card);
+            });
+        }
+        if (collectionTableBodyEl) {
+            collectionTableBodyEl.addEventListener('click', (e) => {
+                const trigger = e.target.closest('[data-open-detail]');
+                if (!trigger) return;
+                const key = trigger.getAttribute('data-open-detail');
+                const card = (window.collectionCards || []).find(c => c.key === key);
+                if (card && typeof openCardDetailModal === 'function') openCardDetailModal(card);
+            });
+        }
 
         async function loadCollection() {
             const token = localStorage.getItem('mtg_vault_token');
@@ -739,13 +891,13 @@
             const lowStockBadge = document.getElementById('lowStockBadge');
             if (lowStockBadge) {
                 if (lowStockCount > 0) {
-                    lowStockBadge.textContent = `⚠ ${lowStockCount} Low Stock Listed`;
-                    lowStockBadge.classList.remove('hidden');
-                } else {
-                    lowStockBadge.classList.add('hidden');
-                }
-            }
-        }
+        const sealedSearchForm = document.getElementById('sealedSearchForm');
+        const sealedGroupSelect = document.getElementById('sealedGroupSelect');
+        const sealedSearchInput = document.getElementById('sealedSearchInput');
+        const sealedSearchBtn = document.getElementById('sealedSearchBtn');
+        const sealedStatus = document.getElementById('sealedStatus');
+        const sealedResults = document.getElementById('sealedResults');
+        const sealedGroupsCache = [];
 
         if (sealedSearchForm) {
             sealedSearchForm.addEventListener('submit', async (e) => {
