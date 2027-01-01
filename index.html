@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.1.8</title>
+    <title>MTG Vault Prototype v3.1.9</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.8</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.9</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -66,7 +66,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.8</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.1.9</span>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -342,6 +342,21 @@
                     <!-- Browse Sets Container -->
                     <div id="setsViewContainer" class="hidden space-y-3">
                         <div id="setsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+                        <div id="setsTableWrap" class="hidden overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                                    <tr>
+                                        <th class="p-3">Set Name</th>
+                                        <th class="p-3 w-44">Completion</th>
+                                        <th class="p-3 text-right">Value</th>
+                                        <th class="p-3 text-right">Cards</th>
+                                        <th class="p-3 text-right">Release Date ↓</th>
+                                        <th class="p-3">Type</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="setsTableBody" class="divide-y divide-slate-800"></tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <!-- Orders Container -->
@@ -651,67 +666,8 @@
                 if (layoutTableBtn) layoutTableBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
             }
             renderCollection(filteredCollection);
-        }
-
-        if (layoutGridBtn) layoutGridBtn.addEventListener('click', () => setLayout('grid'));
-        if (layoutTableBtn) layoutTableBtn.addEventListener('click', () => setLayout('table'));
-
-        function renderCollection(cards) {
-            const total = cards.length;
-            const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-            if (currentPage > totalPages) currentPage = totalPages;
-            const start = (currentPage - 1) * PAGE_SIZE;
-            const slice = cards.slice(start, start + PAGE_SIZE);
-
-            if (paginationInfo) paginationInfo.textContent = total ? `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, total)} of ${total} card(s)` : 'No cards match your filters';
-            if (pageIndicator) pageIndicator.textContent = `Page ${currentPage} / ${totalPages}`;
-            if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
-            if (nextPageBtn) nextPageBtn.disabled = currentPage >= totalPages;
-
-            if (currentLayout === 'grid' && collectionGridEl) {
-                collectionGridEl.innerHTML = slice.map(c => {
-                    const p = Number(c.price_usd || 0).toFixed(2);
-                    const q = Number(c.quantity) || 1;
-                    return `
-                        <div data-open-card="${escapeHtml(c.key)}" class="card-hover cursor-pointer bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2">
-                            <img src="${escapeHtml(c.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(c.name)}" class="w-full h-48 object-contain rounded-xl bg-slate-950" />
-                            <div class="min-w-0">
-                                <p class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</p>
-                                <p class="text-[10px] text-slate-400 uppercase truncate">${escapeHtml(c.set_code)} • ${escapeHtml(c.finish || 'nonfoil')} • ${escapeHtml(c.condition || 'NM')}</p>
-                            </div>
-                            <div class="flex items-center justify-between pt-1 mt-auto text-xs">
-                                <span class="font-bold text-emerald-400">$${p}</span>
-                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">×${q}</span>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            } else if (collectionTableBodyEl) {
-                collectionTableBodyEl.innerHTML = slice.map(c => {
-                    const p = Number(c.price_usd || 0).toFixed(2);
-                    const sp = (c.sale_price !== null && c.sale_price !== undefined) ? Number(c.sale_price).toFixed(2) : '';
-                    const checked = selectedKeys.has(c.key) ? 'checked' : '';
-                    const notesHtml = c.notes ? `<p class="text-[10px] text-amber-300 truncate">📍 ${escapeHtml(c.notes)}</p>` : '';
-                    return `
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="p-3"><input type="checkbox" data-select-key="${escapeHtml(c.key)}" ${checked} class="accent-amber-500 rounded" /></td>
-                            <td class="p-3">
-                                <button type="button" data-open-card="${escapeHtml(c.key)}" class="text-left font-semibold text-white hover:text-amber-400">${escapeHtml(c.name)}</button>
-                                ${notesHtml}
-                            </td>
-                            <td class="p-3 uppercase text-slate-400">${escapeHtml(c.set_code)}</td>
-                            <td class="p-3 text-slate-300 capitalize">${escapeHtml(c.finish || 'nonfoil')} / ${escapeHtml(c.condition || 'NM')}</td>
-                            <td class="p-3 font-semibold">${Number(c.quantity) || 1}</td>
-                            <td class="p-3 text-emerald-400 font-semibold">$${p}</td>
-                            <td class="p-3">
-                                <div class="flex items-center gap-2">
-                                    <input type="checkbox" data-toggle-sale="${escapeHtml(c.key)}" ${c.for_sale ? 'checked' : ''} class="accent-amber-500 rounded" />
-                                    <input type="number" step="0.01" min="0" data-sale-price="${escapeHtml(c.key)}" value="${sp}" placeholder="${p}" class="w-20 px-2 py-1 rounded bg-slate-950 border border-slate-700 text-xs text-white" />
-                                </div>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
+            if (!document.getElementById('setsViewContainer')?.classList.contains('hidden')) {
+                renderSetsView();
             }
         }
 
@@ -1004,7 +960,13 @@
 
         async function renderSetsView() {
             const grid = document.getElementById('setsGrid');
+            const tableWrap = document.getElementById('setsTableWrap');
+            const tableBody = document.getElementById('setsTableBody');
             if (!grid) return;
+
+            const isTable = currentLayout === 'table';
+            grid.classList.toggle('hidden', isTable);
+            tableWrap?.classList.toggle('hidden', !isTable);
 
             const meta = await loadScryfallSetsMeta();
             const map = {};
@@ -1037,6 +999,44 @@
                 }
                 return b.value - a.value;
             });
+
+            if (isTable && tableBody) {
+                tableBody.innerHTML = sortedSets.map(s => {
+                    const uniqueCount = s.uniqueOwned.size;
+                    const totalInSet = s.card_count || uniqueCount || 1;
+                    const pct = Math.min(100, Math.round((uniqueCount / totalInSet) * 100));
+                    const barColor = pct >= 100
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                        : 'bg-sky-500';
+                    const iconHtml = s.icon_svg_uri
+                        ? `<img src="${escapeHtml(s.icon_svg_uri)}" alt="${escapeHtml(s.code)}" class="w-6 h-6 object-contain invert opacity-90 shrink-0" />`
+                        : `<span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-[9px] font-bold text-amber-300 uppercase shrink-0">${escapeHtml(s.code.slice(0, 3))}</span>`;
+                    const typeLabel = s.set_type ? s.set_type.replace(/_/g, ' ') : '—';
+                    const dateLabel = s.released_at && s.released_at !== '0000-00-00' ? s.released_at : '—';
+
+                    return `
+                        <tr class="hover:bg-slate-800/40 transition">
+                            <td class="p-3">
+                                <button type="button" data-filter-set="${escapeHtml(s.code)}" class="flex items-center gap-2.5 text-left font-semibold text-white hover:text-amber-400 transition">
+                                    ${iconHtml}
+                                    <span>${escapeHtml(s.name)} <span class="text-slate-400 font-normal">(${escapeHtml(s.code)})</span></span>
+                                </button>
+                            </td>
+                            <td class="p-3">
+                                <div class="w-full h-4 bg-slate-800 rounded-full overflow-hidden relative">
+                                    <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                                    <span class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white drop-shadow">${pct}%</span>
+                                </div>
+                            </td>
+                            <td class="p-3 text-right font-bold text-emerald-400">$${s.value.toFixed(2)}</td>
+                            <td class="p-3 text-right text-slate-200 font-medium">${uniqueCount}/${s.card_count || '?'}</td>
+                            <td class="p-3 text-right text-slate-300 whitespace-nowrap">${escapeHtml(dateLabel)}</td>
+                            <td class="p-3 text-slate-400 capitalize whitespace-nowrap">${escapeHtml(typeLabel)}</td>
+                        </tr>
+                    `;
+                }).join('');
+                return;
+            }
 
             grid.innerHTML = sortedSets.map(s => {
                 const uniqueCount = s.uniqueOwned.size;
@@ -1221,7 +1221,7 @@
         viewOrdersTab?.addEventListener('click', () => switchCollectionView('orders'));
         viewAnalyticsTab?.addEventListener('click', () => switchCollectionView('analytics'));
 
-        document.getElementById('setsGrid')?.addEventListener('click', (e) => {
+        document.getElementById('setsViewContainer')?.addEventListener('click', (e) => {
             const btn = e.target.closest('button[data-filter-set]');
             if (!btn) return;
             const code = btn.getAttribute('data-filter-set');
