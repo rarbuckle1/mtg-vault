@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.3</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v2.9.4</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -441,7 +441,7 @@
                         <table class="w-full text-left text-sm">
                             <thead class="bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
                                 <tr>
-                                    <th class="px-3 py-3 w-8"><input id="bulkSelectAll" type="checkbox" class="accent-amber-500 rounded cursor-pointer" title="Select all" /></th>
+                                    <th class="px-3 py-3 w-8"><input id="bulkSelectAll" type="checkbox" class="accent-amber-500 rounded cursor-pointer" title="Select all on page" /></th>
                                     <th class="px-4 py-3">Card Name</th>
                                     <th class="px-3 py-3">Set</th>
                                     <th class="px-3 py-3">Finish / #</th>
@@ -455,103 +455,19 @@
                             <tbody id="collectionTableBody" class="divide-y divide-slate-800"></tbody>
                         </table>
                     </div>
-                </div>
 
-                <!-- Browse Sets View Container -->
-                <div id="setsViewContainer" class="hidden space-y-4">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center gap-3">
-                        <input id="setSearchInput" type="text" placeholder="Search set name or code (e.g., MH3, LTR)..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                        <select id="setTypeFilter" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <option value="all">All Types</option>
-                            <option value="expansion">Expansion</option>
-                            <option value="commander">Commander</option>
-                            <option value="core">Core</option>
-                            <option value="masters">Masters</option>
-                            <option value="box">Secret Lair / Box</option>
-                            <option value="promo">Promo</option>
-                        </select>
-                        <select id="setSortSelect" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <option value="date_desc">Release Date (Newest)</option>
-                            <option value="date_asc">Release Date (Oldest)</option>
-                            <option value="name_asc">Name (A–Z)</option>
-                            <option value="cards_desc">Card Count (High–Low)</option>
-                        </select>
-                        <select id="setPageSize" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <option value="20">20 / page</option>
-                            <option value="50">50 / page</option>
-                        </select>
-                    </div>
-                    <div class="flex items-center justify-between text-xs text-slate-400 px-1">
-                        <span id="setsStatusText">Loading sets...</span>
-                        <div class="flex items-center gap-2">
-                            <button id="setsPrevBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">← Prev</button>
-                            <span id="setsPageLabel" class="text-xs text-slate-300">Page 1 / 1</span>
-                            <button id="setsNextBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">Next →</button>
-                        </div>
-                    </div>
-                    <div id="setsTableWrap" class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead class="bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
-                                <tr>
-                                    <th class="px-4 py-3">Set</th>
-                                    <th class="px-4 py-3 text-right">Completion</th>
-                                    <th class="px-4 py-3">Released</th>
-                                    <th class="px-4 py-3">Type</th>
-                                    <th class="px-4 py-3 text-right">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="setsTableBody" class="divide-y divide-slate-800"></tbody>
-                        </table>
-                    </div>
-                    <div id="setsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                </div>
-
-                <!-- Orders View Container -->
-                <div id="ordersViewContainer" class="hidden space-y-4">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h3 class="text-sm font-bold text-white">Seller Order History</h3>
-                            <p id="ordersStatusText" class="text-xs text-slate-400 mt-0.5">Loading orders...</p>
-                        </div>
-                        <button id="refreshOrdersBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">
-                            ↻ Refresh Orders
-                        </button>
-                    </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead class="bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
-                                <tr>
-                                    <th class="px-4 py-3">Date</th>
-                                    <th class="px-4 py-3">Buyer</th>
-                                    <th class="px-4 py-3">Shipping Address</th>
-                                    <th class="px-4 py-3">Items</th>
-                                    <th class="px-4 py-3 text-right">Total</th>
-                                    <th class="px-4 py-3 text-center">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="ordersTableBody" class="divide-y divide-slate-800"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Analytics View Container -->
-                <div id="analyticsViewContainer" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Top 5 Most Valuable Cards</h3>
-                        <div id="analyticsTopCards" class="space-y-2 text-xs text-slate-300">
-                            <p class="text-slate-500">No data yet.</p>
-                        </div>
-                    </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Value by Finish</h3>
-                        <div id="analyticsFinishSplit" class="space-y-3 text-xs text-slate-300">
-                            <p class="text-slate-500">No data yet.</p>
-                        </div>
-                    </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Top Sets by Value</h3>
-                        <div id="analyticsTopSets" class="space-y-2 text-xs text-slate-300">
-                            <p class="text-slate-500">No data yet.</p>
+                    <!-- v2.9.4: Collection Pagination Bar -->
+                    <div id="collectionPaginationBar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs">
+                        <span id="collectionPageStatus" class="text-slate-400">Showing 0–0 of 0</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="collectionPageSize" class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                                <option value="50">50 / page</option>
+                                <option value="100">100 / page</option>
+                                <option value="250">250 / page</option>
+                            </select>
+                            <button id="collectionPrevBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 font-semibold text-white transition">← Prev</button>
+                            <span id="collectionPageLabel" class="text-slate-300 font-medium">Page 1 / 1</span>
+                            <button id="collectionNextBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 font-semibold text-white transition">Next →</button>
                         </div>
                     </div>
                 </div>
@@ -789,14 +705,38 @@
             const grid = document.getElementById('collectionGrid');
             const tbody = document.getElementById('collectionTableBody');
             const emptyState = document.getElementById('emptyState');
+            const paginationBar = document.getElementById('collectionPaginationBar');
+            const pageStatus = document.getElementById('collectionPageStatus');
+            const pageLabel = document.getElementById('collectionPageLabel');
+            const prevBtn = document.getElementById('collectionPrevBtn');
+            const nextBtn = document.getElementById('collectionNextBtn');
 
+            window._lastFilteredCards = cards;
             if (emptyState) emptyState.classList.toggle('hidden', cards.length > 0);
+            if (paginationBar) paginationBar.classList.toggle('hidden', cards.length === 0);
             if (!grid && !tbody) return;
+
+            const pageSize = parseInt(document.getElementById('collectionPageSize')?.value || '50', 10) || 50;
+            const totalPages = Math.max(1, Math.ceil(cards.length / pageSize));
+            if (!window._collectionPage || window._collectionPage < 1) window._collectionPage = 1;
+            if (window._collectionPage > totalPages) window._collectionPage = totalPages;
+
+            const startIdx = (window._collectionPage - 1) * pageSize;
+            const pageCards = cards.slice(startIdx, startIdx + pageSize);
+
+            if (pageStatus) {
+                pageStatus.textContent = cards.length
+                    ? `Showing ${startIdx + 1}–${Math.min(startIdx + pageCards.length, cards.length)} of ${cards.length}`
+                    : 'Showing 0 of 0';
+            }
+            if (pageLabel) pageLabel.textContent = `Page ${window._collectionPage} / ${totalPages}`;
+            if (prevBtn) prevBtn.disabled = window._collectionPage <= 1;
+            if (nextBtn) nextBtn.disabled = window._collectionPage >= totalPages;
 
             const PLACEHOLDER = 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
 
             if (grid) {
-                grid.innerHTML = cards.map(c => {
+                grid.innerHTML = pageCards.map(c => {
                     const price = Number(c.price_usd) || 0;
                     const sale = (c.sale_price !== null && c.sale_price !== undefined && Number(c.sale_price) > 0) ? Number(c.sale_price) : null;
                     return `
@@ -816,7 +756,7 @@
             }
 
             if (tbody) {
-                tbody.innerHTML = cards.map(c => {
+                tbody.innerHTML = pageCards.map(c => {
                     const price = Number(c.price_usd) || 0;
                     const saleVal = (c.sale_price !== null && c.sale_price !== undefined) ? Number(c.sale_price).toFixed(2) : '';
                     return `
@@ -829,7 +769,13 @@
                             <td class="px-3 py-2.5 text-right text-xs font-semibold text-emerald-400">$${price.toFixed(2)}</td>
                             <td class="px-3 py-2.5 text-center text-xs text-white">${Number(c.quantity) || 1}</td>
                             <td class="px-4 py-2.5">
-                                <input type="number" step="0.01" min="0" placeholder="${price.toFixed(2)}" value="${saleVal}" data-sale-price-key="${escapeHtml(c.key)}" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+                                <div class="flex items-center gap-2">
+                                    <input type="number" step="0.01" min="0" placeholder="${price.toFixed(2)}" value="${saleVal}" data-sale-price-key="${escapeHtml(c.key)}" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+                                    <label class="inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
+                                        <input type="checkbox" data-for-sale-key="${escapeHtml(c.key)}" ${c.for_sale ? 'checked' : ''} class="accent-amber-500 rounded cursor-pointer" />
+                                        <span>Listed</span>
+                                    </label>
+                                </div>
                             </td>
                             <td class="px-4 py-2.5 text-right">
                                 <button type="button" data-open-detail="${escapeHtml(c.key)}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-white transition">Edit</button>
@@ -840,33 +786,28 @@
             }
         }
 
-        async function loadCollection() {
-            const token = localStorage.getItem('mtg_vault_token');
-            if (!token) return;
-            try {
-                const res = await fetch('/api/cards', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const cards = await res.json();
-                window.collectionCards = Array.isArray(cards) ? cards : [];
-                updateVaultStats(window.collectionCards);
-                if (typeof populateSavedSetsDropdown === 'function') populateSavedSetsDropdown(window.collectionCards);
-                if (typeof applyVaultFilters === 'function') applyVaultFilters();
-                else renderCollection(window.collectionCards);
-            } catch (err) {
-                showToast(`Could not load collection: ${err.message}`, 'error');
-            }
+        // v2.9.4: Collection pagination controls
+        const collectionPageSizeEl = document.getElementById('collectionPageSize');
+        const collectionPrevBtnEl = document.getElementById('collectionPrevBtn');
+        const collectionNextBtnEl = document.getElementById('collectionNextBtn');
+        if (collectionPageSizeEl) {
+            collectionPageSizeEl.addEventListener('change', () => {
+                window._collectionPage = 1;
+                renderCollection(window._lastFilteredCards || window.collectionCards || []);
+            });
         }
-
-        // Open Card Quick-Detail Modal when clicking any card in grid or table
-        const collectionGridEl = document.getElementById('collectionGrid');
-        if (collectionGridEl) {
-            collectionGridEl.addEventListener('click', (e) => {
-                const trigger = e.target.closest('[data-open-detail]');
-                if (!trigger) return;
-                const card = (window.collectionCards || []).find(c => c.key === trigger.getAttribute('data-open-detail'));
-                if (card && typeof openCardDetailModal === 'function') openCardDetailModal(card);
+        if (collectionPrevBtnEl) {
+            collectionPrevBtnEl.addEventListener('click', () => {
+                if ((window._collectionPage || 1) > 1) {
+                    window._collectionPage--;
+                    renderCollection(window._lastFilteredCards || window.collectionCards || []);
+                }
+            });
+        }
+        if (collectionNextBtnEl) {
+            collectionNextBtnEl.addEventListener('click', () => {
+                window._collectionPage = (window._collectionPage || 1) + 1;
+                renderCollection(window._lastFilteredCards || window.collectionCards || []);
             });
         }
         const collectionTableBodyEl = document.getElementById('collectionTableBody');
@@ -1459,12 +1400,44 @@
                     const list = window.collectionCards || [];
                     const card = list.find(c => c.key === key);
                     if (!card) return;
-                    await fetch('/api/cards', {
+                    const updated = { ...card, sale_price };
+                    const res = await fetch('/api/cards', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                        body: JSON.stringify({ ...card, sale_price })
+                        body: JSON.stringify(updated)
                     });
-                    if (typeof loadCollection === 'function') loadCollection();
+                    if (res.ok) {
+                        card.sale_price = sale_price;
+                        updateVaultStats(window.collectionCards);
+                        showToast(`Updated sale price for ${card.name}`, 'success');
+                    } else {
+                        showToast(`Could not update sale price for ${card.name}`, 'error');
+                    }
+                    return;
+                }
+                // v2.9.4: Inline Listed toggle
+                if (e.target.matches('input[data-for-sale-key]')) {
+                    const token = localStorage.getItem('mtg_vault_token');
+                    if (!token) return;
+                    const key = e.target.getAttribute('data-for-sale-key');
+                    const for_sale = e.target.checked ? 1 : 0;
+                    const list = window.collectionCards || [];
+                    const card = list.find(c => c.key === key);
+                    if (!card) return;
+                    const updated = { ...card, for_sale };
+                    const res = await fetch('/api/cards', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify(updated)
+                    });
+                    if (res.ok) {
+                        card.for_sale = for_sale;
+                        updateVaultStats(window.collectionCards);
+                        showToast(for_sale ? `Listed ${card.name} on Store` : `Unlisted ${card.name}`, 'success');
+                    } else {
+                        e.target.checked = !for_sale;
+                        showToast(`Could not update listing status for ${card.name}`, 'error');
+                    }
                 }
             });
         }
