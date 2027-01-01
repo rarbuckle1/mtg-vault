@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.2.1</title>
+    <title>MTG Vault Prototype v3.2.2</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.1</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.2</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.1</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.2</span>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -251,17 +251,17 @@
                     <div class="flex items-center justify-between">
                         <p id="setsStatusText" class="text-xs text-slate-400">Loading sets...</p>
                     </div>
-                    <div id="setsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+                    <div id="setsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 items-stretch"></div>
                     <div id="setsTableWrap" class="hidden overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-950/70 text-slate-400 uppercase tracking-wider text-[10px]">
                                 <tr>
-                                    <th class="px-4 py-3">Set Name</th>
-                                    <th class="px-4 py-3">Completion</th>
-                                    <th class="px-4 py-3 text-right">Value</th>
-                                    <th class="px-4 py-3 text-center">Cards</th>
-                                    <th class="px-4 py-3">Release Date</th>
-                                    <th class="px-4 py-3">Type</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Set Name</th>
+                                    <th class="px-4 py-3 min-w-[150px]">Completion</th>
+                                    <th class="px-4 py-3 text-right whitespace-nowrap">Value</th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">Cards</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Release Date</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Type</th>
                                 </tr>
                             </thead>
                             <tbody id="setsTableBody" class="divide-y divide-slate-800"></tbody>
@@ -315,7 +315,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <span class="text-slate-400">v3.2.1</span> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <span class="text-slate-400">v3.2.2</span> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -329,8 +329,8 @@
                 </div>
                 <button id="closeCardModalBtn" type="button" class="text-slate-400 hover:text-white text-lg px-1">✕</button>
             </div>
-            <div class="flex gap-4">
-                <img id="modalCardImg" src="" alt="" class="w-32 h-auto rounded-xl bg-slate-950 border border-slate-800 shrink-0" />
+            <div class="flex flex-col sm:flex-row gap-4">
+                <img id="modalCardImg" src="" alt="" class="w-32 h-auto rounded-xl bg-slate-950 border border-slate-800 shrink-0 mx-auto sm:mx-0" />
                 <div class="flex-1 space-y-3 text-xs">
                     <div>
                         <label class="block text-slate-400 mb-1">Custom Sale Price ($)</label>
@@ -523,9 +523,9 @@
                     const price = Number(c.price_usd) || 0;
                     const salePrice = (c.sale_price !== null && c.sale_price !== undefined) ? Number(c.sale_price) : price;
                     return `
-                        <article class="card-hover bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-                            <button type="button" data-open-modal="${escapeHtml(c.key)}" class="bg-slate-950 p-2 block w-full">
-                                <img src="${escapeHtml(c.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(c.name)}" class="w-full h-52 object-contain rounded-xl" />
+                        <article class="card-hover bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col h-full">
+                            <button type="button" data-open-modal="${escapeHtml(c.key)}" class="bg-slate-950 p-2 block w-full aspect-[5/7] overflow-hidden">
+                                <img src="${escapeHtml(c.image_url || PLACEHOLDER_IMG)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" alt="${escapeHtml(c.name)}" class="w-full h-full object-contain rounded-xl" />
                             </button>
                             <div class="p-3 space-y-1.5 flex-1 flex flex-col">
                                 <p class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</p>
@@ -550,11 +550,11 @@
                                 <button type="button" data-open-modal="${escapeHtml(c.key)}" class="font-semibold text-white hover:text-amber-400 text-left">${escapeHtml(c.name)}</button>
                                 ${c.notes ? `<div class="text-[10px] text-amber-300/80">${escapeHtml(c.notes)}</div>` : ''}
                             </td>
-                            <td class="px-3 py-2.5 text-slate-300 uppercase">${escapeHtml(c.set_code)}</td>
-                            <td class="px-3 py-2.5 text-slate-400 capitalize">${escapeHtml(c.finish || 'nonfoil')}</td>
+                            <td class="px-3 py-2.5 text-slate-300 uppercase whitespace-nowrap">${escapeHtml(c.set_code)}</td>
+                            <td class="px-3 py-2.5 text-slate-400 capitalize whitespace-nowrap">${escapeHtml(c.finish || 'nonfoil')}</td>
                             <td class="px-3 py-2.5 text-center font-semibold text-white">${Number(c.quantity) || 1}</td>
-                            <td class="px-3 py-2.5 text-right text-emerald-400">$${price.toFixed(2)}</td>
-                            <td class="px-3 py-2.5 text-right text-slate-200">${saleVal ? '$' + saleVal : '—'}</td>
+                            <td class="px-3 py-2.5 text-right text-emerald-400 whitespace-nowrap">$${price.toFixed(2)}</td>
+                            <td class="px-3 py-2.5 text-right text-slate-200 whitespace-nowrap">${saleVal ? '$' + saleVal : '—'}</td>
                             <td class="px-3 py-2.5 text-center">
                                 <span class="text-[10px] px-2 py-0.5 rounded-full ${c.for_sale ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'}">${c.for_sale ? 'YES' : 'NO'}</span>
                             </td>
@@ -671,7 +671,7 @@
 
             if (grid) {
                 grid.innerHTML = setsList.map(s => `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col items-center text-center gap-2.5">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col h-full items-center text-center gap-2.5">
                         <div>
                             <h3 class="text-sm font-bold text-sky-400 leading-tight">${escapeHtml(s.name)} (${escapeHtml(s.code)})</h3>
                             <p class="text-[11px] text-slate-400 mt-0.5 capitalize">${escapeHtml(s.set_type)} • ${escapeHtml(s.released_at)}</p>
@@ -683,7 +683,7 @@
                             <span class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white drop-shadow">${s.pct}% collected</span>
                         </div>
                         <p class="text-xs text-slate-300">Current set value: <strong class="text-emerald-400">$${s.value.toFixed(2)}</strong></p>
-                        <button type="button" data-filter-set="${escapeHtml(s.code)}" class="w-full py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">View set</button>
+                        <button type="button" data-filter-set="${escapeHtml(s.code)}" class="w-full mt-auto py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">View set</button>
                     </div>
                 `).join('');
             }
@@ -691,22 +691,22 @@
             if (tbody) {
                 tbody.innerHTML = setsList.map(s => `
                     <tr class="hover:bg-slate-800/40 transition">
-                        <td class="px-4 py-2.5">
+                        <td class="px-4 py-2.5 whitespace-nowrap">
                             <button type="button" data-filter-set="${escapeHtml(s.code)}" class="flex items-center gap-2.5 text-left font-semibold text-white hover:text-amber-400">
                                 ${s.icon_svg_uri ? `<img src="${escapeHtml(s.icon_svg_uri)}" alt="" class="w-5 h-5 invert opacity-90 shrink-0" />` : ''}
                                 <span>${escapeHtml(s.name)} <span class="text-slate-400">(${escapeHtml(s.code)})</span></span>
                             </button>
                         </td>
-                        <td class="px-4 py-2.5 w-44">
+                        <td class="px-4 py-2.5 min-w-[150px]">
                             <div class="w-full h-4 bg-slate-800 rounded-full overflow-hidden relative">
                                 <div class="h-full ${s.pct >= 100 ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-sky-500'}" style="width:${s.pct}%"></div>
                                 <span class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white">${s.pct}%</span>
                             </div>
                         </td>
-                        <td class="px-4 py-2.5 text-right font-semibold text-emerald-400">$${s.value.toFixed(2)}</td>
-                        <td class="px-4 py-2.5 text-center text-slate-300">${s.unique}/${s.totalInSet}</td>
-                        <td class="px-4 py-2.5 text-slate-400">${escapeHtml(s.released_at)}</td>
-                        <td class="px-4 py-2.5 text-slate-400 capitalize">${escapeHtml(s.set_type)}</td>
+                        <td class="px-4 py-2.5 text-right font-semibold text-emerald-400 whitespace-nowrap">$${s.value.toFixed(2)}</td>
+                        <td class="px-4 py-2.5 text-center text-slate-300 whitespace-nowrap">${s.unique}/${s.totalInSet}</td>
+                        <td class="px-4 py-2.5 text-slate-400 whitespace-nowrap">${escapeHtml(s.released_at)}</td>
+                        <td class="px-4 py-2.5 text-slate-400 capitalize whitespace-nowrap">${escapeHtml(s.set_type)}</td>
                     </tr>
                 `).join('');
             }
@@ -935,7 +935,15 @@
         document.getElementById('gridLayoutBtn')?.addEventListener('click', () => setLayout('grid'));
         document.getElementById('tableLayoutBtn')?.addEventListener('click', () => setLayout('table'));
 
-        // Card Detail Modal
+        // Card Detail Modal (v3.2.2: Open, Close, Backdrop, Esc, Save, Delete)
+        function closeCardModal() {
+            const modal = document.getElementById('cardDetailModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeModalKey = null;
+        }
+
         document.addEventListener('click', (e) => {
             const trigger = e.target.closest('[data-open-modal]');
             if (!trigger) return;
@@ -954,10 +962,61 @@
             modal.classList.add('flex');
         });
 
-        document.getElementById('closeCardModalBtn')?.addEventListener('click', () => {
-            const modal = document.getElementById('cardDetailModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+        document.getElementById('closeCardModalBtn')?.addEventListener('click', closeCardModal);
+        document.getElementById('cardDetailModal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'cardDetailModal') closeCardModal();
+        });
+
+        document.getElementById('modalSaveBtn')?.addEventListener('click', async () => {
+            if (!activeModalKey) return;
+            const rawPrice = document.getElementById('modalSalePrice').value;
+            const payload = {
+                key: activeModalKey,
+                sale_price: rawPrice === '' ? null : Number(rawPrice),
+                notes: document.getElementById('modalNotes').value.trim(),
+                for_sale: document.getElementById('modalForSale').checked
+            };
+            try {
+                const res = await fetch('/api/cards', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                showToast('Card updated!', 'success');
+                closeCardModal();
+                loadCollection();
+            } catch (err) {
+                showToast(`Save failed: ${err.message}`, 'error');
+            }
+        });
+
+        document.getElementById('modalDeleteBtn')?.addEventListener('click', async () => {
+            if (!activeModalKey) return;
+            try {
+                const res = await fetch(`/api/cards?key=${encodeURIComponent(activeModalKey)}`, {
+                    method: 'DELETE',
+                    headers: { Authorization: `Bearer ${authToken}` }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                showToast('Card removed from vault.', 'info');
+                closeCardModal();
+                loadCollection();
+            } catch (err) {
+                showToast(`Delete failed: ${err.message}`, 'error');
+            }
+        });
+
+        // Keyboard shortcuts: '/' focuses search, 'Esc' closes modal
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) || '';
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+            if (e.key === '/' && !isTyping) {
+                e.preventDefault();
+                document.getElementById('searchInput')?.focus();
+            } else if (e.key === 'Escape') {
+                closeCardModal();
+            }
         });
 
         // v3.2.1: One-Click CSV Export of Vault Collection
