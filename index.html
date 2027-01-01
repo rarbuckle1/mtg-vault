@@ -72,7 +72,7 @@
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.3</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.0.4</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                 </div>
@@ -678,7 +678,98 @@
         let currentLayout = localStorage.getItem('mtg_vault_layout') === 'table' ? 'table' : 'grid';
         let collectionCurrentPage = 1;
         let lastFilteredCards = [];
-// ... existing code ... -->
+
+        function renderCollection(cards) {
+            const list = Array.isArray(cards) ? cards : [];
+            lastFilteredCards = list;
+
+            if (!list.length) {
+                if (emptyStateEl) emptyStateEl.classList.remove('hidden');
+                if (collectionGridEl) { collectionGridEl.innerHTML = ''; collectionGridEl.classList.add('hidden'); }
+                if (collectionTableWrapEl) collectionTableWrapEl.classList.add('hidden');
+                if (collectionTableBodyEl) collectionTableBodyEl.innerHTML = '';
+                if (collectionPaginationBar) collectionPaginationBar.classList.add('hidden');
+                return;
+            }
+
+            if (emptyStateEl) emptyStateEl.classList.add('hidden');
+
+            const perPage = Math.max(1, parseInt(collectionPageSize?.value || '50', 10) || 50);
+            const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+            if (collectionCurrentPage > totalPages) collectionCurrentPage = totalPages;
+            if (collectionCurrentPage < 1) collectionCurrentPage = 1;
+
+            const startIdx = (collectionCurrentPage - 1) * perPage;
+            const pageItems = list.slice(startIdx, startIdx + perPage);
+
+            if (collectionPaginationBar) collectionPaginationBar.classList.toggle('hidden', list.length <= perPage);
+            if (collectionPageStatus) collectionPageStatus.textContent = `Showing ${startIdx + 1}–${Math.min(startIdx + perPage, list.length)} of ${list.length}`;
+            if (collectionPageLabel) collectionPageLabel.textContent = `Page ${collectionCurrentPage} / ${totalPages}`;
+            if (collectionPrevBtn) collectionPrevBtn.disabled = collectionCurrentPage <= 1;
+            if (collectionNextBtn) collectionNextBtn.disabled = collectionCurrentPage >= totalPages;
+
+            if (currentLayout === 'table') {
+                if (collectionGridEl) collectionGridEl.classList.add('hidden');
+                if (collectionTableWrapEl) collectionTableWrapEl.classList.remove('hidden');
+                if (collectionTableBodyEl) {
+                    collectionTableBodyEl.innerHTML = pageItems.map(c => {
+                        const market = Number(c.price_usd) || 0;
+                        const saleVal = (c.sale_price !== null && c.sale_price !== undefined && Number(c.sale_price) > 0)
+                            ? Number(c.sale_price).toFixed(2)
+                            : '';
+                        return `
+                            <tr class="hover:bg-slate-800/40 transition">
+                                <td class="px-3 py-2.5"><input type="checkbox" data-bulk-key="${escapeHtml(c.key)}" class="accent-amber-500 rounded cursor-pointer" /></td>
+                                <td class="px-4 py-2.5">
+                                    <button type="button" data-open-detail="${escapeHtml(c.key)}" class="text-xs font-semibold text-white hover:text-amber-400 text-left transition">${escapeHtml(c.name)}</button>
+                                </td>
+                                <td class="px-3 py-2.5 text-xs text-slate-300 uppercase">${escapeHtml(c.set_code || '')}</td>
+                                <td class="px-3 py-2.5 text-xs text-slate-400 capitalize">${escapeHtml(c.finish || 'nonfoil')} #${escapeHtml(c.collector_number || '—')}</td>
+                                <td class="px-3 py-2.5 text-center text-xs text-slate-300">${escapeHtml((c.condition || 'NM').toUpperCase())}</td>
+                                <td class="px-3 py-2.5 text-right text-xs font-semibold text-emerald-400">$${market.toFixed(2)}</td>
+                                <td class="px-3 py-2.5 text-center text-xs text-white font-semibold">${Number(c.quantity) || 1}</td>
+                                <td class="px-4 py-2.5">
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" data-for-sale-key="${escapeHtml(c.key)}" ${c.for_sale ? 'checked' : ''} class="accent-amber-500 rounded cursor-pointer" title="Listed on Store" />
+                                        <input type="number" step="0.01" min="0" placeholder="${market.toFixed(2)}" value="${saleVal}" data-sale-price-key="${escapeHtml(c.key)}" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:ring-1 focus:ring-amber-500" />
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2.5 text-right">
+                                    <button type="button" data-open-detail="${escapeHtml(c.key)}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">Edit</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            } else {
+                if (collectionTableWrapEl) collectionTableWrapEl.classList.add('hidden');
+                if (collectionGridEl) {
+                    collectionGridEl.classList.remove('hidden');
+                    collectionGridEl.innerHTML = pageItems.map(c => {
+                        const market = Number(c.price_usd) || 0;
+                        const img = c.image_url || 'https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';
+                        return `
+                            <article data-open-detail="${escapeHtml(c.key)}" class="mtg-card bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col cursor-pointer">
+                                <div class="relative bg-slate-950 p-2.5">
+                                    <img src="${escapeHtml(img)}" onerror="this.onerror=null;this.src='https://placehold.co/336x468/1e293b/94a3b8?text=MTG+Card';" alt="${escapeHtml(c.name)}" class="w-full h-56 object-contain rounded-xl" />
+                                    <span class="absolute top-3.5 left-3.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/90 border border-slate-700 text-white">×${Number(c.quantity) || 1}</span>
+                                    ${c.for_sale ? '<span class="absolute top-3.5 right-3.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950">Listed</span>' : ''}
+                                </div>
+                                <div class="p-3 flex-1 flex flex-col gap-1">
+                                    <h3 class="text-xs font-bold text-white line-clamp-1">${escapeHtml(c.name)}</h3>
+                                    <p class="text-[11px] text-slate-400 truncate uppercase">${escapeHtml(c.set_code || '')} • ${escapeHtml(c.condition || 'NM')} • ${escapeHtml(c.finish || 'nonfoil')}</p>
+                                    <div class="flex items-center justify-between pt-1 mt-auto">
+                                        <span class="text-sm font-bold text-emerald-400">$${market.toFixed(2)}</span>
+                                        <span class="text-[11px] text-amber-400 font-medium">Edit →</span>
+                                    </div>
+                                </div>
+                            </article>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
         if (layoutGridBtn) {
             layoutGridBtn.addEventListener('click', () => {
                 currentLayout = 'grid';
