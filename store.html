@@ -29,7 +29,7 @@
                 <div>
                     <h1 class="text-base font-bold tracking-tight text-white leading-tight flex items-center gap-2">
                         MTG Vault Store
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.8.1</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v1.8.2</span>
                     </h1>
                     <p id="headerSellerSub" class="text-[11px] text-slate-400">Store &gt; default's Vault</p>
                 </div>
@@ -231,7 +231,7 @@
 
     <!-- Footer -->
     <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        MTG Vault Store <span class="text-slate-400">v1.8.1</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
+        MTG Vault Store <span class="text-slate-400">v1.8.2</span> • Card data &amp; images provided by <a href="https://scryfall.com" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Scryfall API</a>.
     </footer>
 
     <!-- Slide-Over Shopping Cart Drawer -->
@@ -641,6 +641,8 @@
             renderCart();
             showStoreToast(`Added ${card.name} to cart!`, 'success');
             if (openDrawer) openCart();
+        }
+
         function syncCartWithInventory() {
             if (!cart.length) return;
             let removedCount = 0;
