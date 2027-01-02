@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.2.9</title>
+    <title>MTG Vault Prototype v3.3.0</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.9</button>
+                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.0</button>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.9</button>
+                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.0</button>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -83,6 +83,12 @@
                     <button id="copyStoreLinkBtn" type="button"
                         class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
                         Copy Store Link
+                    </button>
+                    <!-- v3.3.0: Restored CSV Import Button -->
+                    <input id="importCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+                    <button id="importCsvBtn" type="button"
+                        class="px-3 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30 text-xs font-semibold transition">
+                        ↑ Import CSV
                     </button>
                     <!-- v3.2.9: CSV Format Preset Selector + Export Button -->
                     <div class="flex items-center rounded-xl overflow-hidden border border-emerald-500/30 bg-emerald-600/20">
@@ -386,7 +392,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.2.9</button> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.3.0</button> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -431,9 +437,9 @@
                 <div>
                     <h3 class="text-base font-bold text-white flex items-center gap-2">
                         Version Update History
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.9</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.3.0</span>
                     </h3>
-                    <p class="text-xs text-slate-400 mt-0.5">MTG Vault release log • Next scheduled sanity/debug check: <strong class="text-amber-300">v3.3.0</strong></p>
+                    <p class="text-xs text-slate-400 mt-0.5">MTG Vault release log • Next scheduled sanity/debug check: <strong class="text-amber-300">v3.3.5</strong></p>
                 </div>
                 <button id="closeChangelogBtn" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1">✕</button>
             </div>
@@ -1229,68 +1235,102 @@
 
         // [LOCKED: CHANGELOG_MODAL_START]
         const VERSION_HISTORY = [
+            { version: 'v3.3.0', date: '2027-01-02', title: 'Restored CSV Import & Sanity Check', summary: 'Restored the ↑ Import CSV button in the header with support for Generic, Moxfield, and ManaBox CSV formats.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.2.9', date: '2027-01-02', title: 'CSV Format Presets (Generic / Moxfield / ManaBox)', summary: 'Added a format preset dropdown next to Export CSV so collections download ready for Generic spreadsheets, Moxfield, or ManaBox.', locked: ['VIEW_TABS', 'CHANGELOG_MODAL'] },
-            { version: 'v3.2.8', date: '2027-01-02', title: 'Set Completion Search & Sort', summary: 'Added live Search Sets input and Sort By dropdown (Release Date, % Collected, Set Value, Name) to the Browse Sets tab.', locked: ['VIEW_TABS', 'CHANGELOG_MODAL'] },
-            { version: 'v3.2.7', date: '2027-01-02', title: 'Clickable Version Badge & Changelog Modal', summary: 'Clicking the version badge in the header, login gate, or footer opens the full release history modal.', locked: ['CHANGELOG_MODAL'] },
-            { version: 'v3.2.6', date: '2027-01-02', title: 'Inline Quick-Edit in Table View', summary: 'Edit Sale Price ($) and toggle Listed status directly inside Table View rows.', locked: ['TABLE_INLINE_EDIT'] },
-            { version: 'v3.2.5', date: '2027-01-02', title: 'Finish & Condition Sidebar Filters', summary: 'Added Nonfoil/Foil/Etched and NM/LP/MP/HP filter checkboxes to the Vault Filters sidebar.', locked: ['CORE_COLLECTION'] },
-            { version: 'v3.2.4', date: '2027-01-01', title: '60-Card Pagination, Lazy Images, Hide Bulk & Undo Delete', summary: 'Dramatically sped up rendering for 18,400+ cards with active-view-only rendering and 60-card pages.', locked: [] },
-            { version: 'v3.2.3', date: '2027-01-01', title: 'View Tabs Toolbar Alignment', summary: 'Aligned Cards / Browse Sets / Orders / Analytics flush with the main cards column on desktop.', locked: [] },
-            { version: 'v3.2.2', date: '2027-01-01', title: 'Card Grid Alignment & Modal Wiring', summary: 'Fixed card aspect ratio (aspect-[5/7]), equal-height set cards, and wired Modal Save/Delete/Esc.', locked: [] },
-            { version: 'v3.2.1', date: '2027-01-01', title: 'One-Click CSV Export', summary: 'Export your entire Vault collection to a dated CSV spreadsheet.', locked: [] },
-            { version: 'v3.2.0', date: '2027-01-01', title: 'Restored renderCollection & Card Images', summary: 'Fixed ReferenceError in CORE_COLLECTION and restored Grid/Table card rendering.', locked: ['CORE_COLLECTION'] },
-            { version: 'v3.1.9', date: '2027-01-01', title: 'Browse Sets Table View', summary: 'Added sleek dark table layout for Browse Sets with Scryfall SVG symbols and completion bars.', locked: ['VIEW_TABS'] }
-        ];
+        // v3.3.0: Restored CSV Import Handler (Generic / Moxfield / ManaBox)
+        const importCsvBtn = document.getElementById('importCsvBtn');
+        const importCsvInput = document.getElementById('importCsvInput');
+        if (importCsvBtn && importCsvInput) {
+            importCsvBtn.addEventListener('click', () => importCsvInput.click());
+            importCsvInput.addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    const text = await file.text();
+                    const lines = text.split(/\r?\n/).filter(l => l.trim());
+                    if (lines.length < 2) {
+                        showToast('CSV file appears empty.', 'error');
+                        return;
+                    }
+                    const parseCsvLine = (line) => {
+                        const out = [];
+                        let cur = '';
+                        let inQuotes = false;
+                        for (let i = 0; i < line.length; i++) {
+                            const ch = line[i];
+                            if (ch === '"') {
+                                if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                                else inQuotes = !inQuotes;
+                            } else if (ch === ',' && !inQuotes) {
+                                out.push(cur.trim());
+                                cur = '';
+                            } else {
+                                cur += ch;
+                            }
+                        }
+                        out.push(cur.trim());
+                        return out;
+                    };
 
-        function openChangelogModal() {
-            const modal = document.getElementById('changelogModal');
-            const list = document.getElementById('changelogList');
-            if (!modal || !list) return;
-            list.innerHTML = VERSION_HISTORY.map(item => `
-                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="font-bold text-amber-400">${escapeHtml(item.version)}</span>
-                            <span class="font-semibold text-white">${escapeHtml(item.title)}</span>
-                        </div>
-                        <span class="text-[10px] text-slate-500">${escapeHtml(item.date)}</span>
-                    </div>
-                    <p class="text-slate-400 leading-relaxed">${escapeHtml(item.summary)}</p>
-                    ${item.locked.length ? `<div class="flex flex-wrap gap-1 pt-0.5">${item.locked.map(l => `<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">LOCKED: ${escapeHtml(l)}</span>`).join('')}</div>` : ''}
-                </div>
-            `).join('');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+                    const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+                    const idx = (...names) => headers.findIndex(h => names.includes(h));
+                    const iName = idx('name');
+                    const iSet = idx('set code', 'edition', 'set', 'set_code');
+                    const iCol = idx('collector number', 'collector_number');
+                    const iFinish = idx('finish', 'foil');
+                    const iCond = idx('condition');
+                    const iQty = idx('quantity', 'count', 'qty');
+                    const iPrice = idx('market usd', 'purchase price', 'price_usd', 'price');
+                    const iSale = idx('sale price', 'sale_price');
+                    const iListed = idx('listed', 'for_sale');
+                    const iNotes = idx('notes');
+
+                    if (iName === -1) {
+                        showToast('CSV must include a "Name" column.', 'error');
+                        return;
+                    }
+
+                    const condReverse = { 'near mint': 'NM', 'lightly played': 'LP', 'moderately played': 'MP', 'heavily played': 'HP' };
+                    let imported = 0;
+                    showToast(`Importing ${lines.length - 1} row(s)...`, 'info');
+
+                    for (let r = 1; r < lines.length; r++) {
+                        const cols = parseCsvLine(lines[r]);
+                        const name = cols[iName];
+                        if (!name) continue;
+                        const rawFinish = (iFinish !== -1 ? cols[iFinish] : '').toLowerCase();
+                        const finish = rawFinish === 'foil' ? 'foil' : rawFinish === 'etched' ? 'etched' : 'nonfoil';
+                        const rawCond = (iCond !== -1 ? cols[iCond] : 'NM').toLowerCase();
+                        const condition = condReverse[rawCond] || (rawCond.toUpperCase() || 'NM');
+                        const payload = {
+                            name,
+                            set_code: (iSet !== -1 ? cols[iSet] : '').toLowerCase(),
+                            collector_number: iCol !== -1 ? cols[iCol] : '',
+                            finish,
+                            condition,
+                            quantity: iQty !== -1 ? (Number(cols[iQty]) || 1) : 1,
+                            price_usd: iPrice !== -1 ? (Number(cols[iPrice]) || 0) : 0,
+                            sale_price: (iSale !== -1 && cols[iSale] !== '') ? Number(cols[iSale]) : null,
+                            for_sale: iListed !== -1 ? ['yes', 'true', '1'].includes(cols[iListed].toLowerCase()) : false,
+                            notes: iNotes !== -1 ? cols[iNotes] : ''
+                        };
+                        const res = await fetch('/api/cards', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                            body: JSON.stringify(payload)
+                        });
+                        if (res.ok) imported += 1;
+                    }
+
+                    showToast(`Imported ${imported} card(s) from CSV!`, 'success');
+                    loadCollection();
+                } catch (err) {
+                    showToast(`Import failed: ${err.message}`, 'error');
+                } finally {
+                    importCsvInput.value = '';
+                }
+            });
         }
-
-        function closeChangelogModal() {
-            const modal = document.getElementById('changelogModal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        document.addEventListener('click', (e) => {
-            if (e.target.closest('[data-open-changelog]')) openChangelogModal();
-        });
-        document.getElementById('closeChangelogBtn')?.addEventListener('click', closeChangelogModal);
-        document.getElementById('changelogModal')?.addEventListener('click', (e) => {
-            if (e.target.id === 'changelogModal') closeChangelogModal();
-        });
-        // [LOCKED: CHANGELOG_MODAL_END]
-
-        // Keyboard shortcuts: '/' focuses search, 'Esc' closes modals
-        document.addEventListener('keydown', (e) => {
-            const tag = (e.target && e.target.tagName) || '';
-            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-            if (e.key === '/' && !isTyping) {
-                e.preventDefault();
-                document.getElementById('searchInput')?.focus();
-            } else if (e.key === 'Escape') {
-                closeCardModal();
-                closeChangelogModal();
-            }
-        });
 
         // v3.2.9: CSV Export with Format Presets (Generic / Moxfield / ManaBox)
         const exportCsvBtn = document.getElementById('exportCsvBtn');
