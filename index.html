@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.2.5</title>
+    <title>MTG Vault Prototype v3.2.6</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.5</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.6</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.5</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.6</span>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -365,7 +365,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <span class="text-slate-400">v3.2.5</span> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <span class="text-slate-400">v3.2.6</span> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -665,9 +665,12 @@
                             <td class="px-3 py-2.5 text-slate-400 capitalize whitespace-nowrap">${escapeHtml(c.finish || 'nonfoil')}</td>
                             <td class="px-3 py-2.5 text-center font-semibold text-white">${Number(c.quantity) || 1}</td>
                             <td class="px-3 py-2.5 text-right text-emerald-400 whitespace-nowrap">$${price.toFixed(2)}</td>
-                            <td class="px-3 py-2.5 text-right text-slate-200 whitespace-nowrap">${saleVal ? '$' + saleVal : '—'}</td>
+                            <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                                <input type="number" step="0.01" min="0" placeholder="${price.toFixed(2)}" value="${saleVal}" data-inline-price="${escapeHtml(c.key)}"
+                                    class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-right text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                            </td>
                             <td class="px-3 py-2.5 text-center">
-                                <span class="text-[10px] px-2 py-0.5 rounded-full ${c.for_sale ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'}">${c.for_sale ? 'YES' : 'NO'}</span>
+                                <input type="checkbox" ${c.for_sale ? 'checked' : ''} data-inline-listed="${escapeHtml(c.key)}" class="accent-amber-500 w-4 h-4 cursor-pointer rounded" title="Toggle storefront listing" />
                             </td>
                             <td class="px-3 py-2.5 text-right">
                                 <button type="button" data-open-modal="${escapeHtml(c.key)}" class="text-amber-400 hover:underline font-semibold">Edit</button>
@@ -678,6 +681,38 @@
                 if (grid) grid.innerHTML = '';
             }
         }
+        // [LOCKED: TABLE_INLINE_EDIT_START]
+        document.getElementById('collectionTableBody')?.addEventListener('change', async (e) => {
+            const priceInput = e.target.closest('input[data-inline-price]');
+            const listedCb = e.target.closest('input[data-inline-listed]');
+            const key = priceInput?.getAttribute('data-inline-price') || listedCb?.getAttribute('data-inline-listed');
+            if (!key) return;
+            const card = collection.find(c => c.key === key);
+            if (!card) return;
+            const payload = { key };
+            if (priceInput) {
+                payload.sale_price = priceInput.value === '' ? null : Number(priceInput.value);
+            }
+            if (listedCb) {
+                payload.for_sale = listedCb.checked;
+            }
+            try {
+                const res = await fetch('/api/cards', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                if (priceInput) card.sale_price = payload.sale_price;
+                if (listedCb) card.for_sale = payload.for_sale;
+                updateVaultStats();
+                showToast(`Updated ${card.name}!`, 'success');
+            } catch (err) {
+                showToast(`Update failed: ${err.message}`, 'error');
+                if (listedCb) listedCb.checked = !listedCb.checked;
+            }
+        });
+        // [LOCKED: TABLE_INLINE_EDIT_END]
 
         async function loadCollection() {
             try {
