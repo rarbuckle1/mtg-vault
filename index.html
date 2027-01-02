@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.3.2</title>
+    <title>MTG Vault Prototype v3.3.3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.2</button>
+                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.3</button>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.2</button>
+                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.3</button>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -118,6 +118,54 @@
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
                     <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Cards</p>
                     <p id="statTotalCards" class="text-2xl font-bold text-white mt-1">0</p>
+                    <p id="statUniqueCards" class="text-[11px] text-slate-400 mt-0.5">0 unique</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Vault Market Value</p>
+                    <p id="statTotalValue" class="text-2xl font-bold text-emerald-400 mt-1">$0.00</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Scryfall USD</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Listed for Sale</p>
+                    <p id="statListedCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+                    <p id="statListedValue" class="text-[11px] text-slate-400 mt-0.5">$0.00</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Storefront</p>
+                    <a id="statStoreLink" href="/store.html?seller=default" target="_blank" rel="noopener" class="text-sm font-bold text-amber-400 hover:underline mt-1">Open Public Store ↗</a>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Live D1 sync</p>
+                </div>
+            </section>
+
+            <!-- Tool Tabs Section -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap gap-2">
+                    <button id="toolSearchTab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 transition">Search Scryfall</button>
+                    <button id="toolScanTab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Camera Scan</button>
+                    <button id="toolSealedTab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Add Sealed / Product</button>
+                    <button id="toolDecklistTab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Decklist Import</button>
+                </div>
+
+                <!-- Panel 1: Scryfall Search -->
+                <div id="toolSearchPanel" class="space-y-4">
+                    <form id="searchForm" class="flex flex-col sm:flex-row gap-2">
+                        <input id="searchInput" type="text" placeholder="Search Scryfall (e.g. Lightning Bolt, set:mh3, t:dragon)... (/)"
+                            class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        <div class="flex gap-2">
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">Search</button>
+                            <button id="clearSearchBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Clear</button>
+                        </div>
+                    </form>
+                    <p id="searchStatus" class="hidden text-xs text-slate-400"></p>
+                    <div id="searchResults" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+                </div>
+
+                <!-- Panel 2: Camera Scan -->
+                <div id="toolScanPanel" class="hidden space-y-2 text-xs text-slate-400">
+                    <p class="font-semibold text-white">Camera Scan (Coming Soon)</p>
+                    <p>Use <strong class="text-amber-400">Search Scryfall</strong> or <strong class="text-amber-400">Decklist Import</strong> to add cards quickly.</p>
+                </div>
+
                 <!-- Panel 3: Sealed Product Form (v3.3.2) -->
                 <div id="toolSealedPanel" class="hidden space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -392,7 +440,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.3.2</button> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.3.3</button> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -437,7 +485,7 @@
                 <div>
                     <h3 class="text-base font-bold text-white flex items-center gap-2">
                         Version Update History
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.3.2</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.3.3</span>
                     </h3>
                     <p class="text-xs text-slate-400 mt-0.5">MTG Vault release log • Next scheduled sanity/debug check: <strong class="text-amber-300">v3.3.5</strong></p>
                 </div>
@@ -1235,6 +1283,7 @@
 
         // [LOCKED: CHANGELOG_MODAL_START]
         const VERSION_HISTORY = [
+            { version: 'v3.3.3', date: '2027-01-02', title: 'Restore KPI Cards & Tool Tabs', summary: 'Fixed the "Cannot set properties of null (setting textContent)" error by restoring the KPI Stats cards (#statUniqueCards, #statTotalValue, #statListedCount, #statListedValue, #statStoreLink) and the Search Scryfall / Camera Scan tool panels.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.2', date: '2027-01-02', title: 'Add Sealed Product Form', summary: 'Replaced the Sealed Product placeholder tab with a full form to log boxes, bundles, and decks directly to your D1 Vault.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.1', date: '2027-01-02', title: 'Fix Login SyntaxError', summary: 'Closed the VERSION_HISTORY array and restored the Changelog Modal listeners so the entire script parses cleanly.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.0', date: '2027-01-02', title: 'Restored CSV Import & Sanity Check', summary: 'Restored the ↑ Import CSV button in the header with support for Generic, Moxfield, and ManaBox CSV formats.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
