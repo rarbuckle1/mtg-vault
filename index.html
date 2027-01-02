@@ -1235,8 +1235,50 @@
 
         // [LOCKED: CHANGELOG_MODAL_START]
         const VERSION_HISTORY = [
+            { version: 'v3.3.1', date: '2027-01-02', title: 'Fix Login SyntaxError', summary: 'Closed the VERSION_HISTORY array and restored the Changelog Modal listeners so the entire script parses cleanly.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.0', date: '2027-01-02', title: 'Restored CSV Import & Sanity Check', summary: 'Restored the ↑ Import CSV button in the header with support for Generic, Moxfield, and ManaBox CSV formats.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.2.9', date: '2027-01-02', title: 'CSV Format Presets (Generic / Moxfield / ManaBox)', summary: 'Added a format preset dropdown next to Export CSV so collections download ready for Generic spreadsheets, Moxfield, or ManaBox.', locked: ['VIEW_TABS', 'CHANGELOG_MODAL'] },
+            { version: 'v3.2.8', date: '2027-01-02', title: 'Set Completion Search & Sort', summary: 'Added live search and sort controls inside Browse Sets for both Grid and Table views.', locked: ['VIEW_TABS', 'CHANGELOG_MODAL'] },
+            { version: 'v3.2.7', date: '2027-01-02', title: 'Clickable Version Badge & Changelog Modal', summary: 'Added the Version Update History modal triggered by clicking any version badge.', locked: ['CHANGELOG_MODAL'] }
+        ];
+
+        function openChangelogModal() {
+            const modal = document.getElementById('changelogModal');
+            const list = document.getElementById('changelogList');
+            if (!modal || !list) return;
+            list.innerHTML = VERSION_HISTORY.map(item => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">${escapeHtml(item.version)}</span>
+                            <span class="font-bold text-white">${escapeHtml(item.title)}</span>
+                        </div>
+                        <span class="text-[11px] text-slate-500">${escapeHtml(item.date)}</span>
+                    </div>
+                    <p class="text-slate-300 leading-relaxed">${escapeHtml(item.summary)}</p>
+                    ${item.locked?.length ? `<p class="text-[10px] text-slate-500">Locked: ${item.locked.map(l => `<code class="text-slate-400">${escapeHtml(l)}</code>`).join(', ')}</p>` : ''}
+                </div>
+            `).join('');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeChangelogModal() {
+            const modal = document.getElementById('changelogModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('[data-open-changelog]')) openChangelogModal();
+        });
+        document.getElementById('closeChangelogBtn')?.addEventListener('click', closeChangelogModal);
+        document.getElementById('changelogModal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'changelogModal') closeChangelogModal();
+        });
+        // [LOCKED: CHANGELOG_MODAL_END]
+
         // v3.3.0: Restored CSV Import Handler (Generic / Moxfield / ManaBox)
         const importCsvBtn = document.getElementById('importCsvBtn');
         const importCsvInput = document.getElementById('importCsvInput');
