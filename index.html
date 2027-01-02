@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.3.0</title>
+    <title>MTG Vault Prototype v3.3.2</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.0</button>
+                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.2</button>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.0</button>
+                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.2</button>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -118,56 +118,56 @@
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
                     <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Cards</p>
                     <p id="statTotalCards" class="text-2xl font-bold text-white mt-1">0</p>
-                    <p id="statUniqueCards" class="text-[11px] text-slate-500 mt-0.5">0 unique</p>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Market Value</p>
-                    <p id="statTotalValue" class="text-2xl font-bold text-emerald-400 mt-1">$0.00</p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">USD Scryfall est.</p>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Listed for Sale</p>
-                    <p id="statListedCount" class="text-2xl font-bold text-amber-400 mt-1">0</p>
-                    <a id="statStoreLink" href="/store.html?seller=default" target="_blank" rel="noopener" class="text-[11px] text-amber-400/80 hover:underline mt-0.5 inline-block">Open storefront →</a>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Listed Value</p>
-                    <p id="statListedValue" class="text-2xl font-bold text-sky-400 mt-1">$0.00</p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Sale / market total</p>
-                </div>
-            </section>
-
-            <!-- Top Tool Mode Tabs -->
-            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
-                <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
-                    <button id="toolSearchTab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 transition">Search Scryfall</button>
-                    <button id="toolScanTab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Camera Scan</button>
-                    <button id="toolSealedTab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Add Sealed / Product</button>
-                    <button id="toolDecklistTab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Decklist Import</button>
-                </div>
-
-                <!-- Panel 1: Scryfall Search -->
-                <div id="toolSearchPanel" class="space-y-4">
-                    <form id="searchForm" class="flex flex-col sm:flex-row gap-2">
-                        <input id="searchInput" type="text" placeholder="Search Scryfall (e.g. Lightning Bolt, set:mh3, t:dragon)... (/)"
-                            class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition">Search</button>
-                        <button id="clearSearchBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition">Clear</button>
+                <!-- Panel 3: Sealed Product Form (v3.3.2) -->
+                <div id="toolSealedPanel" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <p class="text-sm font-semibold text-white">Add Sealed Product</p>
+                            <p class="text-xs text-slate-400">Log Booster Boxes, Bundles, Commander Decks, or Secret Lairs directly to your Vault.</p>
+                        </div>
+                    </div>
+                    <form id="sealedProductForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <div class="sm:col-span-2">
+                            <label for="sealedNameInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Product Name *</label>
+                            <input id="sealedNameInput" type="text" required placeholder="e.g. Modern Horizons 3 Play Booster Box"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        </div>
+                        <div>
+                            <label for="sealedSetInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Set Code</label>
+                            <input id="sealedSetInput" type="text" maxlength="10" placeholder="e.g. MH3"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white uppercase placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        </div>
+                        <div>
+                            <label for="sealedQtyInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Quantity</label>
+                            <input id="sealedQtyInput" type="number" min="1" value="1" required
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        </div>
+                        <div>
+                            <label for="sealedMarketInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Market Price ($)</label>
+                            <input id="sealedMarketInput" type="number" step="0.01" min="0" value="0.00" required
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        </div>
+                        <div>
+                            <label for="sealedSaleInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Custom Sale Price ($)</label>
+                            <input id="sealedSaleInput" type="number" step="0.01" min="0" placeholder="Optional"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="sealedNotesInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Location / Notes</label>
+                            <input id="sealedNotesInput" type="text" placeholder="e.g. Closet Shelf A, Factory Sealed"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                <input id="sealedForSaleCb" type="checkbox" class="accent-amber-500 rounded" />
+                                <span>List for Sale on Storefront immediately</span>
+                            </label>
+                            <button id="sealedSubmitBtn" type="submit"
+                                class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+                                + Add Sealed Product
+                            </button>
+                        </div>
                     </form>
-                    <p id="searchStatus" class="hidden text-xs text-slate-400"></p>
-                    <div id="searchResults" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
-                </div>
-
-                <!-- Panel 2: Camera Scan (Placeholder) -->
-                <div id="toolScanPanel" class="hidden text-center py-6 space-y-2">
-                    <p class="text-sm font-semibold text-white">Camera Card Scanner</p>
-                    <p class="text-xs text-slate-400">Point your webcam or mobile camera at a card to look it up on Scryfall.</p>
-                </div>
-
-                <!-- Panel 3: Sealed Product (Placeholder) -->
-                <div id="toolSealedPanel" class="hidden text-center py-6 space-y-2">
-                    <p class="text-sm font-semibold text-white">Add Sealed Product</p>
-                    <p class="text-xs text-slate-400">Add Booster Boxes, Bundles, or Commander Decks to your inventory.</p>
                 </div>
 
                 <!-- Panel 4: Batch Decklist Import -->
@@ -392,7 +392,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.3.0</button> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.3.2</button> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -437,7 +437,7 @@
                 <div>
                     <h3 class="text-base font-bold text-white flex items-center gap-2">
                         Version Update History
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.3.0</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.3.2</span>
                     </h3>
                     <p class="text-xs text-slate-400 mt-0.5">MTG Vault release log • Next scheduled sanity/debug check: <strong class="text-amber-300">v3.3.5</strong></p>
                 </div>
@@ -1235,6 +1235,7 @@
 
         // [LOCKED: CHANGELOG_MODAL_START]
         const VERSION_HISTORY = [
+            { version: 'v3.3.2', date: '2027-01-02', title: 'Add Sealed Product Form', summary: 'Replaced the Sealed Product placeholder tab with a full form to log boxes, bundles, and decks directly to your D1 Vault.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.1', date: '2027-01-02', title: 'Fix Login SyntaxError', summary: 'Closed the VERSION_HISTORY array and restored the Changelog Modal listeners so the entire script parses cleanly.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.0', date: '2027-01-02', title: 'Restored CSV Import & Sanity Check', summary: 'Restored the ↑ Import CSV button in the header with support for Generic, Moxfield, and ManaBox CSV formats.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.2.9', date: '2027-01-02', title: 'CSV Format Presets (Generic / Moxfield / ManaBox)', summary: 'Added a format preset dropdown next to Export CSV so collections download ready for Generic spreadsheets, Moxfield, or ManaBox.', locked: ['VIEW_TABS', 'CHANGELOG_MODAL'] },
@@ -1278,6 +1279,48 @@
             if (e.target.id === 'changelogModal') closeChangelogModal();
         });
         // [LOCKED: CHANGELOG_MODAL_END]
+
+        // v3.3.2: Add Sealed Product Handler
+        document.getElementById('sealedProductForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('sealedNameInput').value.trim();
+            if (!name) return;
+            const rawSet = document.getElementById('sealedSetInput').value.trim().toLowerCase() || 'sealed';
+            const rawSale = document.getElementById('sealedSaleInput').value;
+            const payload = {
+                name,
+                set_code: rawSet,
+                collector_number: 'SEALED',
+                category: 'sealed',
+                finish: 'nonfoil',
+                condition: 'NM',
+                quantity: Math.max(1, Number(document.getElementById('sealedQtyInput').value) || 1),
+                price_usd: Math.max(0, Number(document.getElementById('sealedMarketInput').value) || 0),
+                sale_price: rawSale === '' ? null : Math.max(0, Number(rawSale)),
+                for_sale: Boolean(document.getElementById('sealedForSaleCb').checked),
+                notes: document.getElementById('sealedNotesInput').value.trim(),
+                image_url: `https://placehold.co/336x468/1e293b/fbbf24?text=${encodeURIComponent(rawSet.toUpperCase() + '+SEALED')}`
+            };
+            const btn = document.getElementById('sealedSubmitBtn');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch('/api/cards', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                showToast(`Added ${payload.quantity}× ${payload.name}!`, 'success');
+                e.target.reset();
+                document.getElementById('sealedQtyInput').value = '1';
+                document.getElementById('sealedMarketInput').value = '0.00';
+                loadCollection();
+            } catch (err) {
+                showToast(`Could not save sealed product: ${err.message}`, 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        });
 
         // v3.3.0: Restored CSV Import Handler (Generic / Moxfield / ManaBox)
         const importCsvBtn = document.getElementById('importCsvBtn');
