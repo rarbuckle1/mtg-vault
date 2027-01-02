@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.2.7</title>
+    <title>MTG Vault Prototype v3.2.8</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.7</button>
+                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.8</button>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.7</button>
+                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.8</button>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -298,8 +298,20 @@
 
                 <!-- VIEW 2: Browse Sets (Grid & Table) -->
                 <div id="setsViewContainer" class="hidden space-y-4">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
                         <p id="setsStatusText" class="text-xs text-slate-400">Loading sets...</p>
+                        <!-- v3.2.8: Set Search & Sort Controls -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="setsSearchInput" type="text" placeholder="Search sets (name or code)..."
+                                class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 w-48 sm:w-56" />
+                            <select id="setsSortSelect" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <option value="date_desc">Release: Newest → Oldest</option>
+                                <option value="date_asc">Release: Oldest → Newest</option>
+                                <option value="pct_desc">% Collected: High → Low</option>
+                                <option value="val_desc">Set Value: High → Low</option>
+                                <option value="name_asc">Name: A → Z</option>
+                            </select>
+                        </div>
                     </div>
                     <div id="setsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 items-stretch"></div>
                     <div id="setsTableWrap" class="hidden overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl">
@@ -365,7 +377,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.2.7</button> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.2.8</button> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -410,7 +422,7 @@
                 <div>
                     <h3 class="text-base font-bold text-white flex items-center gap-2">
                         Version Update History
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.7</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.8</span>
                     </h3>
                     <p class="text-xs text-slate-400 mt-0.5">MTG Vault release log • Next scheduled sanity/debug check: <strong class="text-amber-300">v3.3.0</strong></p>
                 </div>
@@ -804,7 +816,7 @@
             const status = document.getElementById('setsStatusText');
             const grid = document.getElementById('setsGrid');
             const tbody = document.getElementById('setsTableBody');
-            if (status) status.textContent = 'Loading set metadata from Scryfall...';
+            if (status && !scryfallSetsMeta) status.textContent = 'Loading set metadata from Scryfall...';
             const meta = await loadScryfallSetsMeta().catch(() => ({}));
 
             const grouped = {};
@@ -816,7 +828,10 @@
                 grouped[code].value += (Number(c.price_usd) || 0) * (Number(c.quantity) || 1);
             }
 
-            const setsList = Object.values(grouped).map(s => {
+            const q = (document.getElementById('setsSearchInput')?.value || '').trim().toLowerCase();
+            const sort = document.getElementById('setsSortSelect')?.value || 'date_desc';
+
+            let setsList = Object.values(grouped).map(s => {
                 const m = meta[s.code] || {};
                 const totalInSet = m.card_count || s.unique;
                 const pct = totalInSet > 0 ? Math.min(100, Math.round((s.unique / totalInSet) * 100)) : 0;
@@ -829,9 +844,25 @@
                     totalInSet,
                     pct
                 };
-            }).sort((a, b) => b.released_at.localeCompare(a.released_at));
+            });
 
-            if (status) status.textContent = `Showing ${setsList.length} set(s) sorted newest → earliest`;
+            if (q) {
+                setsList = setsList.filter(s => `${s.name} ${s.code} ${s.set_type}`.toLowerCase().includes(q));
+            }
+
+            if (sort === 'date_desc') setsList.sort((a, b) => b.released_at.localeCompare(a.released_at));
+            else if (sort === 'date_asc') setsList.sort((a, b) => a.released_at.localeCompare(b.released_at));
+            else if (sort === 'pct_desc') setsList.sort((a, b) => b.pct - a.pct || b.value - a.value);
+            else if (sort === 'val_desc') setsList.sort((a, b) => b.value - a.value);
+            else if (sort === 'name_asc') setsList.sort((a, b) => a.name.localeCompare(b.name));
+
+            if (status) status.textContent = `Showing ${setsList.length} set(s)`;
+
+            if (!setsList.length) {
+                if (grid) grid.innerHTML = '<div class="col-span-full text-center py-10 text-slate-500 text-sm">No sets match your search.</div>';
+                if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No sets match your search.</td></tr>';
+                return;
+            }
 
             if (currentLayout === 'grid' && grid) {
                 grid.innerHTML = setsList.map(s => `
@@ -876,6 +907,8 @@
             }
         }
 
+        document.getElementById('setsSearchInput')?.addEventListener('input', () => renderSetsView());
+        document.getElementById('setsSortSelect')?.addEventListener('change', () => renderSetsView());
         document.getElementById('viewCardsTab')?.addEventListener('click', () => switchCollectionView('cards'));
         document.getElementById('viewSetsTab')?.addEventListener('click', () => switchCollectionView('sets'));
         document.getElementById('viewOrdersTab')?.addEventListener('click', () => switchCollectionView('orders'));
@@ -1185,9 +1218,10 @@
             }
         });
 
-        // v3.2.7: Version Update History (Changelog Modal)
+        // [LOCKED: CHANGELOG_MODAL_START]
         const VERSION_HISTORY = [
-            { version: 'v3.2.7', date: '2027-01-02', title: 'Clickable Version Badge & Changelog Modal', summary: 'Clicking the version badge in the header, login gate, or footer opens the full release history modal.', locked: [] },
+            { version: 'v3.2.8', date: '2027-01-02', title: 'Set Completion Search & Sort', summary: 'Added live Search Sets input and Sort By dropdown (Release Date, % Collected, Set Value, Name) to the Browse Sets tab.', locked: ['VIEW_TABS', 'CHANGELOG_MODAL'] },
+            { version: 'v3.2.7', date: '2027-01-02', title: 'Clickable Version Badge & Changelog Modal', summary: 'Clicking the version badge in the header, login gate, or footer opens the full release history modal.', locked: ['CHANGELOG_MODAL'] },
             { version: 'v3.2.6', date: '2027-01-02', title: 'Inline Quick-Edit in Table View', summary: 'Edit Sale Price ($) and toggle Listed status directly inside Table View rows.', locked: ['TABLE_INLINE_EDIT'] },
             { version: 'v3.2.5', date: '2027-01-02', title: 'Finish & Condition Sidebar Filters', summary: 'Added Nonfoil/Foil/Etched and NM/LP/MP/HP filter checkboxes to the Vault Filters sidebar.', locked: ['CORE_COLLECTION'] },
             { version: 'v3.2.4', date: '2027-01-01', title: '60-Card Pagination, Lazy Images, Hide Bulk & Undo Delete', summary: 'Dramatically sped up rendering for 18,400+ cards with active-view-only rendering and 60-card pages.', locked: [] },
@@ -1233,6 +1267,7 @@
         document.getElementById('changelogModal')?.addEventListener('click', (e) => {
             if (e.target.id === 'changelogModal') closeChangelogModal();
         });
+        // [LOCKED: CHANGELOG_MODAL_END]
 
         // Keyboard shortcuts: '/' focuses search, 'Esc' closes modals
         document.addEventListener('keydown', (e) => {
