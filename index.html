@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.2.8</title>
+    <title>MTG Vault Prototype v3.2.9</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.8</button>
+                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.9</button>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.8</button>
+                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.9</button>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -84,10 +84,19 @@
                         class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
                         Copy Store Link
                     </button>
-                    <button id="exportCsvBtn" type="button"
-                        class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition">
-                        ↓ Export CSV
-                    </button>
+                    <!-- v3.2.9: CSV Format Preset Selector + Export Button -->
+                    <div class="flex items-center rounded-xl overflow-hidden border border-emerald-500/30 bg-emerald-600/20">
+                        <select id="exportFormatSelect" aria-label="CSV export format"
+                            class="bg-transparent text-emerald-200 text-xs font-semibold pl-2.5 pr-1 py-2 focus:outline-none cursor-pointer">
+                            <option value="generic" class="bg-slate-900 text-white">Generic</option>
+                            <option value="moxfield" class="bg-slate-900 text-white">Moxfield</option>
+                            <option value="manabox" class="bg-slate-900 text-white">ManaBox</option>
+                        </select>
+                        <button id="exportCsvBtn" type="button"
+                            class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border-l border-emerald-500/30 text-xs font-semibold transition">
+                            ↓ Export CSV
+                        </button>
+                    </div>
                     <button id="authBtn" type="button"
                         class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs font-semibold transition">
                         Sign Out
@@ -377,7 +386,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.2.8</button> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.2.9</button> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -422,7 +431,7 @@
                 <div>
                     <h3 class="text-base font-bold text-white flex items-center gap-2">
                         Version Update History
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.8</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.9</span>
                     </h3>
                     <p class="text-xs text-slate-400 mt-0.5">MTG Vault release log • Next scheduled sanity/debug check: <strong class="text-amber-300">v3.3.0</strong></p>
                 </div>
@@ -1220,6 +1229,7 @@
 
         // [LOCKED: CHANGELOG_MODAL_START]
         const VERSION_HISTORY = [
+            { version: 'v3.2.9', date: '2027-01-02', title: 'CSV Format Presets (Generic / Moxfield / ManaBox)', summary: 'Added a format preset dropdown next to Export CSV so collections download ready for Generic spreadsheets, Moxfield, or ManaBox.', locked: ['VIEW_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.2.8', date: '2027-01-02', title: 'Set Completion Search & Sort', summary: 'Added live Search Sets input and Sort By dropdown (Release Date, % Collected, Set Value, Name) to the Browse Sets tab.', locked: ['VIEW_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.2.7', date: '2027-01-02', title: 'Clickable Version Badge & Changelog Modal', summary: 'Clicking the version badge in the header, login gate, or footer opens the full release history modal.', locked: ['CHANGELOG_MODAL'] },
             { version: 'v3.2.6', date: '2027-01-02', title: 'Inline Quick-Edit in Table View', summary: 'Edit Sale Price ($) and toggle Listed status directly inside Table View rows.', locked: ['TABLE_INLINE_EDIT'] },
@@ -1282,7 +1292,7 @@
             }
         });
 
-        // One-Click CSV Export of Vault Collection
+        // v3.2.9: CSV Export with Format Presets (Generic / Moxfield / ManaBox)
         const exportCsvBtn = document.getElementById('exportCsvBtn');
         if (exportCsvBtn) {
             exportCsvBtn.addEventListener('click', () => {
@@ -1290,31 +1300,61 @@
                     showToast('No cards to export yet.', 'info');
                     return;
                 }
-                const headers = ['Name', 'Set Code', 'Collector Number', 'Finish', 'Condition', 'Quantity', 'Market USD', 'Sale Price', 'Listed', 'Notes'];
+                const format = document.getElementById('exportFormatSelect')?.value || 'generic';
                 const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-                const rows = collection.map(c => [
-                    csvCell(c.name),
-                    csvCell(c.set_code),
-                    csvCell(c.collector_number || ''),
-                    csvCell(c.finish || 'nonfoil'),
-                    csvCell(c.condition || 'NM'),
-                    Number(c.quantity) || 1,
-                    (Number(c.price_usd) || 0).toFixed(2),
-                    c.sale_price !== null && c.sale_price !== undefined ? Number(c.sale_price).toFixed(2) : '',
-                    c.for_sale ? 'YES' : 'NO',
-                    csvCell(c.notes || '')
-                ].join(','));
+                let headers = [];
+                let rows = [];
+                const condMap = { NM: 'Near Mint', LP: 'Lightly Played', MP: 'Moderately Played', HP: 'Heavily Played' };
+
+                if (format === 'moxfield') {
+                    headers = ['Count', 'Name', 'Edition', 'Condition', 'Language', 'Foil', 'Collector Number'];
+                    rows = collection.map(c => [
+                        Number(c.quantity) || 1,
+                        csvCell(c.name),
+                        csvCell((c.set_code || '').toLowerCase()),
+                        csvCell(condMap[(c.condition || 'NM').toUpperCase()] || 'Near Mint'),
+                        csvCell('English'),
+                        csvCell((c.finish || 'nonfoil') === 'nonfoil' ? '' : c.finish),
+                        csvCell(c.collector_number || '')
+                    ].join(','));
+                } else if (format === 'manabox') {
+                    headers = ['Name', 'Set code', 'Collector number', 'Foil', 'Quantity', 'Condition', 'Purchase price'];
+                    rows = collection.map(c => [
+                        csvCell(c.name),
+                        csvCell((c.set_code || '').toUpperCase()),
+                        csvCell(c.collector_number || ''),
+                        csvCell((c.finish || 'nonfoil') === 'nonfoil' ? 'normal' : c.finish),
+                        Number(c.quantity) || 1,
+                        csvCell((condMap[(c.condition || 'NM').toUpperCase()] || 'Near Mint').toLowerCase()),
+                        (Number(c.price_usd) || 0).toFixed(2)
+                    ].join(','));
+                } else {
+                    headers = ['Name', 'Set Code', 'Collector Number', 'Finish', 'Condition', 'Quantity', 'Market USD', 'Sale Price', 'Listed', 'Notes'];
+                    rows = collection.map(c => [
+                        csvCell(c.name),
+                        csvCell(c.set_code),
+                        csvCell(c.collector_number || ''),
+                        csvCell(c.finish || 'nonfoil'),
+                        csvCell(c.condition || 'NM'),
+                        Number(c.quantity) || 1,
+                        (Number(c.price_usd) || 0).toFixed(2),
+                        c.sale_price !== null && c.sale_price !== undefined ? Number(c.sale_price).toFixed(2) : '',
+                        c.for_sale ? 'YES' : 'NO',
+                        csvCell(c.notes || '')
+                    ].join(','));
+                }
+
                 const csvContent = [headers.join(','), ...rows].join('\n');
                 const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `mtg-vault-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.download = `mtg-vault-${format}-${new Date().toISOString().slice(0, 10)}.csv`;
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
                 URL.revokeObjectURL(url);
-                showToast(`Exported ${collection.length} card(s) to CSV!`, 'success');
+                showToast(`Exported ${collection.length} card(s) (${format.toUpperCase()})!`, 'success');
             });
         }
 
