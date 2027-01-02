@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.2.4</title>
+    <title>MTG Vault Prototype v3.2.5</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.4</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.5</span>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.4</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.5</span>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -222,6 +222,45 @@
                                 <span>Hide Bulk (&lt; $1.00)</span>
                             </label>
                         </div>
+                        <!-- v3.2.5: Finish & Condition Filters -->
+                        <div class="space-y-1.5 pt-2 border-t border-slate-800">
+                            <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Finish</p>
+                            <div class="space-y-1 text-xs text-slate-300">
+                                <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                                    <input type="checkbox" value="nonfoil" class="vault-finish-cb accent-amber-500 rounded" />
+                                    <span>Nonfoil</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                                    <input type="checkbox" value="foil" class="vault-finish-cb accent-amber-500 rounded" />
+                                    <span>Foil</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                                    <input type="checkbox" value="etched" class="vault-finish-cb accent-amber-500 rounded" />
+                                    <span>Etched</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 pt-2 border-t border-slate-800">
+                            <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Condition</p>
+                            <div class="grid grid-cols-2 gap-1.5 text-xs text-slate-300">
+                                <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                                    <input type="checkbox" value="NM" class="vault-cond-cb accent-amber-500 rounded" />
+                                    <span>NM</span>
+                                </label>
+                                <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                                    <input type="checkbox" value="LP" class="vault-cond-cb accent-amber-500 rounded" />
+                                    <span>LP</span>
+                                </label>
+                                <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                                    <input type="checkbox" value="MP" class="vault-cond-cb accent-amber-500 rounded" />
+                                    <span>MP</span>
+                                </label>
+                                <label class="flex items-center gap-1.5 cursor-pointer hover:text-white">
+                                    <input type="checkbox" value="HP" class="vault-cond-cb accent-amber-500 rounded" />
+                                    <span>HP</span>
+                                </label>
+                            </div>
+                        </div>
                     </aside>
 
                     <!-- Cards Grid / Table Area -->
@@ -326,7 +365,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <span class="text-slate-400">v3.2.4</span> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <span class="text-slate-400">v3.2.5</span> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -535,6 +574,8 @@
             const setF = (document.getElementById('setFilterSelect')?.value || 'all').toUpperCase();
             const listedOnly = Boolean(document.getElementById('listedOnlyCb')?.checked);
             const hideBulk = Boolean(document.getElementById('hideBulkCb')?.checked);
+            const selectedFinishes = [...document.querySelectorAll('.vault-finish-cb:checked')].map(el => el.value);
+            const selectedConds = [...document.querySelectorAll('.vault-cond-cb:checked')].map(el => el.value.toUpperCase());
             const sort = document.getElementById('vaultSortSelect')?.value || 'value_desc';
 
             filteredCollection = collection.filter(c => {
@@ -542,6 +583,8 @@
                 if (setF !== 'ALL' && (c.set_code || '').toUpperCase() !== setF) return false;
                 if (listedOnly && !c.for_sale) return false;
                 if (hideBulk && (Number(c.price_usd) || 0) < 1) return false;
+                if (selectedFinishes.length && !selectedFinishes.includes((c.finish || 'nonfoil').toLowerCase())) return false;
+                if (selectedConds.length && !selectedConds.includes((c.condition || 'NM').toUpperCase())) return false;
                 return true;
             });
 
@@ -587,7 +630,6 @@
                 return;
             }
 
-            // Render ONLY the active layout for fast performance with 18k+ cards
             if (currentLayout === 'grid' && grid) {
                 grid.innerHTML = pageCards.map(c => {
                     const price = Number(c.price_usd) || 0;
@@ -997,11 +1039,15 @@
         document.getElementById('vaultSortSelect')?.addEventListener('change', () => applyVaultFilters(true));
         document.getElementById('listedOnlyCb')?.addEventListener('change', () => applyVaultFilters(true));
         document.getElementById('hideBulkCb')?.addEventListener('change', () => applyVaultFilters(true));
+        document.getElementById('vaultSidebar')?.addEventListener('change', (e) => {
+            if (e.target.matches('.vault-finish-cb, .vault-cond-cb')) applyVaultFilters(true);
+        });
         document.getElementById('resetVaultFiltersBtn')?.addEventListener('click', () => {
             document.getElementById('vaultSearchInput').value = '';
             document.getElementById('setFilterSelect').value = 'all';
             document.getElementById('listedOnlyCb').checked = false;
             document.getElementById('hideBulkCb').checked = false;
+            document.querySelectorAll('.vault-finish-cb, .vault-cond-cb').forEach(cb => { cb.checked = false; });
             applyVaultFilters(true);
         });
         document.getElementById('prevPageBtn')?.addEventListener('click', () => {
