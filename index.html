@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.2.6</title>
+    <title>MTG Vault Prototype v3.2.7</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.6</span>
+                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.7</button>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.6</span>
+                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.2.7</button>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -365,7 +365,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <span class="text-slate-400">v3.2.6</span> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.2.7</button> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -400,6 +400,23 @@
                 <button id="modalDeleteBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-900/50 hover:bg-rose-800 text-rose-200 text-xs font-semibold">Delete Card</button>
                 <button id="modalSaveBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Save Changes</button>
             </div>
+        </div>
+    </div>
+
+    <!-- v3.2.7: Version Update History (Changelog) Modal -->
+    <div id="changelogModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex items-start justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        Version Update History
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.2.7</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">MTG Vault release log • Next scheduled sanity/debug check: <strong class="text-amber-300">v3.3.0</strong></p>
+                </div>
+                <button id="closeChangelogBtn" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1">✕</button>
+            </div>
+            <div id="changelogList" class="flex-1 overflow-y-auto space-y-3 pr-1 text-xs"></div>
         </div>
     </div>
 
@@ -1168,7 +1185,56 @@
             }
         });
 
-        // Keyboard shortcuts: '/' focuses search, 'Esc' closes modal
+        // v3.2.7: Version Update History (Changelog Modal)
+        const VERSION_HISTORY = [
+            { version: 'v3.2.7', date: '2027-01-02', title: 'Clickable Version Badge & Changelog Modal', summary: 'Clicking the version badge in the header, login gate, or footer opens the full release history modal.', locked: [] },
+            { version: 'v3.2.6', date: '2027-01-02', title: 'Inline Quick-Edit in Table View', summary: 'Edit Sale Price ($) and toggle Listed status directly inside Table View rows.', locked: ['TABLE_INLINE_EDIT'] },
+            { version: 'v3.2.5', date: '2027-01-02', title: 'Finish & Condition Sidebar Filters', summary: 'Added Nonfoil/Foil/Etched and NM/LP/MP/HP filter checkboxes to the Vault Filters sidebar.', locked: ['CORE_COLLECTION'] },
+            { version: 'v3.2.4', date: '2027-01-01', title: '60-Card Pagination, Lazy Images, Hide Bulk & Undo Delete', summary: 'Dramatically sped up rendering for 18,400+ cards with active-view-only rendering and 60-card pages.', locked: [] },
+            { version: 'v3.2.3', date: '2027-01-01', title: 'View Tabs Toolbar Alignment', summary: 'Aligned Cards / Browse Sets / Orders / Analytics flush with the main cards column on desktop.', locked: [] },
+            { version: 'v3.2.2', date: '2027-01-01', title: 'Card Grid Alignment & Modal Wiring', summary: 'Fixed card aspect ratio (aspect-[5/7]), equal-height set cards, and wired Modal Save/Delete/Esc.', locked: [] },
+            { version: 'v3.2.1', date: '2027-01-01', title: 'One-Click CSV Export', summary: 'Export your entire Vault collection to a dated CSV spreadsheet.', locked: [] },
+            { version: 'v3.2.0', date: '2027-01-01', title: 'Restored renderCollection & Card Images', summary: 'Fixed ReferenceError in CORE_COLLECTION and restored Grid/Table card rendering.', locked: ['CORE_COLLECTION'] },
+            { version: 'v3.1.9', date: '2027-01-01', title: 'Browse Sets Table View', summary: 'Added sleek dark table layout for Browse Sets with Scryfall SVG symbols and completion bars.', locked: ['VIEW_TABS'] }
+        ];
+
+        function openChangelogModal() {
+            const modal = document.getElementById('changelogModal');
+            const list = document.getElementById('changelogList');
+            if (!modal || !list) return;
+            list.innerHTML = VERSION_HISTORY.map(item => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-amber-400">${escapeHtml(item.version)}</span>
+                            <span class="font-semibold text-white">${escapeHtml(item.title)}</span>
+                        </div>
+                        <span class="text-[10px] text-slate-500">${escapeHtml(item.date)}</span>
+                    </div>
+                    <p class="text-slate-400 leading-relaxed">${escapeHtml(item.summary)}</p>
+                    ${item.locked.length ? `<div class="flex flex-wrap gap-1 pt-0.5">${item.locked.map(l => `<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">LOCKED: ${escapeHtml(l)}</span>`).join('')}</div>` : ''}
+                </div>
+            `).join('');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeChangelogModal() {
+            const modal = document.getElementById('changelogModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('[data-open-changelog]')) openChangelogModal();
+        });
+        document.getElementById('closeChangelogBtn')?.addEventListener('click', closeChangelogModal);
+        document.getElementById('changelogModal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'changelogModal') closeChangelogModal();
+        });
+
+        // Keyboard shortcuts: '/' focuses search, 'Esc' closes modals
         document.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName) || '';
             const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -1177,6 +1243,7 @@
                 document.getElementById('searchInput')?.focus();
             } else if (e.key === 'Escape') {
                 closeCardModal();
+                closeChangelogModal();
             }
         });
 
