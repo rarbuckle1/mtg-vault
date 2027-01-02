@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MTG Vault Prototype v3.3.3</title>
+    <title>MTG Vault Prototype v3.3.4</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
                 <div>
                     <h1 class="text-lg font-bold text-white flex items-center gap-2">
                         MTG Vault Prototype
-                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.3</button>
+                        <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.4</button>
                     </h1>
                     <p class="text-xs text-slate-400">Scryfall Lookup • Cloudflare D1 • Storefront Sync</p>
                 </div>
@@ -69,7 +69,7 @@
                     <div>
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                             MTG Vault Prototype
-                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.3</button>
+                            <button type="button" data-open-changelog class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition cursor-pointer" title="View version history">v3.3.4</button>
                         </h1>
                         <p class="text-[11px] text-slate-400">Scryfall Lookup • Cloudflare D1 • CSV Export</p>
                     </div>
@@ -440,7 +440,7 @@
         </main>
 
         <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.3.3</button> • Scryfall API • Cloudflare D1
+            MTG Vault Prototype <button type="button" data-open-changelog class="text-slate-400 hover:text-amber-400 underline decoration-dotted cursor-pointer transition" title="View version history">v3.3.4</button> • Scryfall API • Cloudflare D1
         </footer>
     </div>
 
@@ -485,7 +485,7 @@
                 <div>
                     <h3 class="text-base font-bold text-white flex items-center gap-2">
                         Version Update History
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.3.3</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">v3.3.4</span>
                     </h3>
                     <p class="text-xs text-slate-400 mt-0.5">MTG Vault release log • Next scheduled sanity/debug check: <strong class="text-amber-300">v3.3.5</strong></p>
                 </div>
@@ -979,6 +979,7 @@
         // [LOCKED: VIEW_TABS_END]
 
         // [LOCKED: ORDERS_FULFILLMENT_START]
+        // v3.3.4: Mark Order as Shipped + Tracking Number
         async function loadSellerOrders() {
             const status = document.getElementById('ordersStatusText');
             const tbody = document.getElementById('ordersTableBody');
@@ -992,20 +993,56 @@
                     tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No orders yet.</td></tr>';
                     return;
                 }
-                tbody.innerHTML = orders.map(o => `
-                    <tr class="hover:bg-slate-800/40">
-                        <td class="px-4 py-3 font-mono text-amber-400">${escapeHtml(String(o.id || '').slice(0, 12))}</td>
+                tbody.innerHTML = orders.map(o => {
+                    const orderId = String(o.id || '');
+                    const isShipped = String(o.status || '').toLowerCase() === 'shipped';
+                    return `
+                    <tr class="hover:bg-slate-800/40" data-order-row="${escapeHtml(orderId)}">
+                        <td class="px-4 py-3 font-mono text-amber-400">${escapeHtml(orderId.slice(0, 12))}</td>
                         <td class="px-4 py-3 text-slate-200">${escapeHtml(o.buyer_email || '—')}</td>
                         <td class="px-4 py-3 font-semibold text-emerald-400">$${((Number(o.amount_total) || 0) / 100).toFixed(2)}</td>
-                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${o.status === 'shipped' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${escapeHtml(o.status || 'paid')}</span></td>
-                        <td class="px-4 py-3 text-slate-400">${escapeHtml(o.tracking_number || '—')}</td>
-                        <td class="px-4 py-3 text-right text-slate-400">—</td>
-                    </tr>
-                `).join('');
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${isShipped ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${escapeHtml(o.status || 'paid')}</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <input type="text" data-tracking-input="${escapeHtml(orderId)}" value="${escapeHtml(o.tracking_number || '')}" placeholder="USPS / UPS tracking #"
+                                class="w-40 sm:w-48 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button type="button" data-mark-shipped="${escapeHtml(orderId)}"
+                                class="px-3 py-1.5 rounded-lg ${isShipped ? 'bg-slate-800 hover:bg-slate-700 text-emerald-300' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} text-[11px] font-bold transition">
+                                ${isShipped ? 'Update Tracking' : 'Mark Shipped'}
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('');
             } catch (err) {
                 if (status) status.textContent = `Could not load orders: ${err.message}`;
             }
         }
+
+        document.getElementById('ordersTableBody')?.addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-mark-shipped]');
+            if (!btn) return;
+            const orderId = btn.getAttribute('data-mark-shipped');
+            const input = document.querySelector(`input[data-tracking-input="${CSS.escape(orderId)}"]`);
+            const trackingNumber = (input?.value || '').trim();
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/orders', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                    body: JSON.stringify({ id: orderId, status: 'shipped', tracking_number: trackingNumber })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                showToast(`Order ${orderId.slice(0, 8)} marked shipped!`, 'success');
+                loadSellerOrders();
+            } catch (err) {
+                showToast(`Could not update order: ${err.message}`, 'error');
+                btn.disabled = false;
+            }
+        });
+
         document.getElementById('refreshOrdersBtn')?.addEventListener('click', loadSellerOrders);
         // [LOCKED: ORDERS_FULFILLMENT_END]
 
@@ -1283,6 +1320,7 @@
 
         // [LOCKED: CHANGELOG_MODAL_START]
         const VERSION_HISTORY = [
+            { version: 'v3.3.4', date: '2027-01-02', title: 'Mark Order Shipped & Tracking', summary: 'Added inline tracking number inputs and Mark Shipped / Update Tracking buttons inside the Orders tab wired to PATCH /api/orders.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.3', date: '2027-01-02', title: 'Restore KPI Cards & Tool Tabs', summary: 'Fixed the "Cannot set properties of null (setting textContent)" error by restoring the KPI Stats cards (#statUniqueCards, #statTotalValue, #statListedCount, #statListedValue, #statStoreLink) and the Search Scryfall / Camera Scan tool panels.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.2', date: '2027-01-02', title: 'Add Sealed Product Form', summary: 'Replaced the Sealed Product placeholder tab with a full form to log boxes, bundles, and decks directly to your D1 Vault.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
             { version: 'v3.3.1', date: '2027-01-02', title: 'Fix Login SyntaxError', summary: 'Closed the VERSION_HISTORY array and restored the Changelog Modal listeners so the entire script parses cleanly.', locked: ['CORE_AUTH', 'CORE_COLLECTION', 'TABLE_INLINE_EDIT', 'VIEW_TABS', 'ORDERS_FULFILLMENT', 'TOOL_TABS', 'CHANGELOG_MODAL'] },
